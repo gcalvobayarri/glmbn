@@ -1,0 +1,15 @@
+^.*[.]Rproj$
+^[.]Rproj[.]user$
+^[.]local-library$
+^[.]gitignore$
+^[.]github$
+^[.]Renviron$
+^LICENSE[.]md$
+^dudas[.]txt$
+^Rplots[.]pdf$
+^tests/testthat/(_problems|testthat-problems[.]rds)$
+^scripts$
+^results$
+^mixedbn_.*[.](tar[.]gz|zip)$
+^mixedbn[.]Rcheck$
+^AGENTS[.]md$

@@ -1,0 +1,14 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Renviron
+Rplots.pdf
+.local-library/
+mixedbn.Rcheck/
+mixedbn_*.tar.gz
+mixedbn_*.zip
+/dudas.txt
+/results/experiments.rds
+/results/*.log
+/tests/testthat/_problems/
+/tests/testthat/testthat-problems.rds
