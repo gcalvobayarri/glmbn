@@ -85,8 +85,15 @@ local_error <- function(message, node = NULL, subclass = NULL) {
                  class = c(subclass, "mixedbn_fit_error", "error", "condition")))
 }
 
-local_formula <- function(node, parents) {
+local_formula <- function(node, parents, trial_size = NULL) {
+  response <- as.name(node)
+  if (!is.null(trial_size)) {
+    size_term <- if (is.character(trial_size)) as.name(trial_size) else trial_size
+    response <- call("cbind", response, call("-", size_term, response))
+  }
   rhs <- if (!length(parents)) 1 else
     Reduce(function(a, b) call("+", a, b), lapply(parents, as.name))
-  stats::as.formula(call("~", as.name(node), rhs), env = baseenv())
+  formula <- stats::as.formula(call("~", response, rhs), env = baseenv())
+  # Resolve the terms once, before any estimator can expand a node named ".".
+  stats::terms(formula, allowDotAsName = TRUE)
 }

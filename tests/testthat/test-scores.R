@@ -121,3 +121,47 @@ test_that("the chosen penalty changes the search and is saved in the learned gra
                  as.numeric(logLik(fit_network(loglik, data, families))))
   }
 })
+test_that("a dot names one parent in scores, graph search and predictions", {
+  set.seed(17)
+  d <- data.frame(. = rnorm(240), Z = rnorm(240))
+  d$Y <- 0.8 * d[["."]] + 2 * d$Z + rnorm(nrow(d))
+  f <- c(. = "gaussian", Z = "gaussian", Y = "gaussian")
+  ref <- lm(Y ~ X, data = data.frame(Y = d$Y, X = d[["."]]))
+  local <- fit_local("Y", ".", d, f)
+  expect_identical(colnames(model.matrix(local$model)), c("(Intercept)", "."))
+  expect_equal(local$score, -BIC(ref) / 2)
+  expect_equal(local_score("Y", ".", d, list(families = f)), local$score)
+  expect_equal(fit_local("Y", ".", transform(d, Z = 0), f)$score, local$score)
+
+  edges <- matrix(c(".", "Y"), 1)
+  dag <- learn_network(d, f, whitelist = edges,
+                       blacklist = rbind(c("Z", "Y"), c("Y", ".")))
+  fit <- fit_network(dag, d, f)
+  expect_identical(fit$locals$Y$parents, ".")
+  expect_equal(conditional_parameters(fit, "Y", data.frame(. = c(-1, 1)))$mean,
+               predict(ref, data.frame(X = c(-1, 1))))
+  expect_equal(fit_local(".", "Z", d, f)$npar, 3)
+  # Older stored fits could have expanded the dot at fit time.
+  fit$locals$Y$model <- lm(Y ~ ., d)
+  expect_error(conditional_parameters(fit, "Y", d), "undeclared predictors.*Refit")
+})
+
+test_that("categorical fits use a factor named dot as a literal predictor", {
+  set.seed(93)
+  n <- 240
+  d <- data.frame(. = factor(rep(letters[1:3], length.out = n)), Z = rnorm(n),
+                  B = factor(rbinom(n, 1, 0.4)), M = factor(sample(LETTERS[1:3], n, TRUE)))
+  f <- c(. = "categorical", Z = "gaussian", B = "categorical", M = "categorical")
+  dag <- bnlearn::empty.graph(names(d))
+  dag <- bnlearn::set.arc(bnlearn::set.arc(dag, ".", "B"), ".", "M")
+  fit <- fit_network(dag, d, f)
+  ref <- d
+  names(ref)[1] <- "group"
+  names(f)[1] <- "group"
+  for (node in c("B", "M")) {
+    expect_equal(fit$locals[[node]]$score, fit_local(node, "group", ref, f)$score)
+    probs <- conditional_parameters(fit, node, d[1:3, ".", drop = FALSE])$probabilities
+    expect_equal(dim(probs), c(3L, nlevels(d[[node]])))
+    expect_equal(unname(rowSums(probs)), rep(1, 3))
+  }
+})

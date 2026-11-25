@@ -81,9 +81,6 @@ fit_binomial <- function(formula, data, x, y, control, definition) {
                        control$separation_tol))
     local_error("Complete or quasi-complete binomial separation: no finite MLE.")
 
-  response <- formula[[2L]]
-  size_term <- if (is.character(size)) as.name(size) else size
-  formula[[2L]] <- call("cbind", response, call("-", size_term, response))
   model <- stats::glm(formula, data = data, family = stats::binomial("logit"),
                       control = stats::glm.control(maxit = control$maxit,
                                                    epsilon = control$epsilon),

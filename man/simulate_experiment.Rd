@@ -2,18 +2,19 @@
 % Please edit documentation in R/experiments.R
 \name{simulate_experiment}
 \alias{simulate_experiment}
-\title{Simulate one of six reproducible mixed-network experiments}
+\title{Simulate one of seven reproducible mixed-network experiments}
 \usage{
 simulate_experiment(
-  experiment = c("A", "B", "C", "D", "E", "F"),
+  experiment = c("A", "B", "C", "D", "E", "F", "G"),
   n = 500L,
   seed = 1L
 )
 }
 \arguments{
-\item{experiment}{Letter A through F: Poisson chain; Gaussian to Poisson;
+\item{experiment}{Letter A through G: Poisson chain; Gaussian to Poisson;
 categorical to Poisson; Poisson to Gaussian; Poisson to both binary and
-multinomial categorical; or a six-node mixed network.}
+multinomial categorical; a six-node mixed network; or grouped binomial
+successes with a Poisson trial source and an independent noise node.}
 
 \item{n}{Sample size, at least two.}
 
@@ -21,10 +22,11 @@ multinomial categorical; or a six-node mixed network.}
 }
 \value{
 A list with \code{data}, true \code{dag}, \code{families}, \code{truth} (coefficients,
-levels and Gaussian standard deviations), and topological \code{order}.
+levels and Gaussian standard deviations), topological \code{order}, and binomial
+\code{trials} when applicable. The true DAG also retains the trial definitions.
 }
 \description{
-Simulate one of six reproducible mixed-network experiments
+Simulate one of seven reproducible mixed-network experiments
 }
 \details{
 Data are generated in topological order using treatment contrasts

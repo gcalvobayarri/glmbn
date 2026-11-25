@@ -13,6 +13,7 @@ result <- withCallingHandlers(
   })
 saveRDS(result, "results/experiments.rds")
 write.csv(result$summary, "results/summary.csv", row.names = FALSE)
+write.csv(result$binomial_evaluation, "results/binomial-holdout.csv", row.names = FALSE)
 parameters <- do.call(rbind, lapply(names(result$runs), function(key) {
   run <- result$runs[[key]]
   cbind(run = key, run$summary[c("experiment", "n", "seed")], run$parameters,
@@ -58,10 +59,10 @@ table_text <- function(d, digits = 3) {
     apply(d, 1, function(row) paste0("| ", paste(row, collapse = " | "), " |")))
 }
 lines <- c("# Reproducible experiment results", "",
-  "All six experiments use unconstrained bnlearn hill climbing, two random restarts,",
-  "sample sizes 200, 1,000 and 5,000, and seeds 11, 29 and 47 (54 runs).",
-  "Samples are nested within each seed. Reported averages use three replicates;",
-  "they describe this small simulation study and are not estimates of general performance.", "",
+  "The seven experiments use bnlearn hill climbing with two random restarts,",
+  "training sizes 200, 1,000 and 5,000, and seeds 11, 29 and 47 (63 searches).",
+  "A through F have no arc constraints. In G the binomial denominator requires N -> Y.",
+  "Training samples are nested within each seed. Each average describes three replicates.", "",
   sprintf("Runtime: %.1f seconds. R: %s. bnlearn: %s.",
           as.numeric(difftime(Sys.time(), started, units = "secs")),
           getRversion(), as.character(utils::packageVersion("bnlearn"))), "",
@@ -71,7 +72,30 @@ lines <- c("# Reproducible experiment results", "",
   table_text(aggregate), "",
   "Parameter RMSE compares all coefficients and Gaussian standard deviations fitted",
   "on the true DAG. The experiment runner saves the learned models locally in experiments.rds.", "")
-for (experiment in LETTERS[1:6]) {
+binomial_means <- stats::aggregate(
+  cbind(required_found, optional_correct, optional_extra, optional_exact,
+        log_loss, baseline_log_loss, count_rmse) ~ n, result$binomial_evaluation, mean)
+largest <- subset(result$binomial_evaluation, n == max(n))
+lines <- c(lines, "## Grouped binomial prediction on held-out rows", "",
+  "In G, X and the noise variable Z are independent standard normal draws.",
+  "The trial count N is Poisson with mean exp(0.55 + 0.35 X).",
+  "Conditional on N and X, the success count Y is binomial with size N",
+  "and per-trial probability plogis(-0.7 + 0.8 X). Zero trials imply zero successes.", "",
+  "N -> Y is the single required arc. Only X -> N and X -> Y are true optional arcs.",
+  "The optional counts and exact-recovery rate exclude the required arc.",
+  "Each seed reserves the same 1,000 independent test rows for all three training sizes.",
+  "For each test row, log loss is minus the natural log of the binomial probability",
+  "assigned to its observed count. Lower mean loss is better. A zero-trial row contributes zero.",
+  "The baseline pools training successes and trials to estimate a constant probability.",
+  "Count RMSE compares observed successes with the predicted mean N times p.", "",
+  table_text(binomial_means), "",
+  sprintf(paste("At n = %d, the search recovered exactly the optional arcs in %d of %d replicates.",
+                "Mean test log loss was %.3f for the learned model and %.3f for the baseline."),
+          largest$n[1], sum(largest$optional_exact), nrow(largest), mean(largest$log_loss),
+          mean(largest$baseline_log_loss)), "",
+  "Training and test zero-trial counts and all nine individual evaluations are in",
+  "[binomial-holdout.csv](binomial-holdout.csv).", "")
+for (experiment in unique(summary$experiment)) {
   runs <- result$runs[vapply(result$runs, function(run)
     run$summary$experiment == experiment && run$summary$n == 5000, logical(1))]
   lines <- c(lines, paste0("## Experiment ", experiment), "",
@@ -93,7 +117,9 @@ lines <- c(lines, "## Interpretation and files", "",
   "differences in these runs are statistical/search results, not by themselves proof",
   "of an implementation error. Finite samples, weak edges, greedy local optima,",
   "observational equivalence, and asymmetry between the forward and reverse",
-  "conditional model families all matter. A learned orientation is not a causal claim.", "",
+  "conditional model families all matter. These simulations generate data from the fitted",
+  "families. Extra-Poisson variation, excess zeros or a misspecified mean can change",
+  "the preferred directions in real data. These observational results do not establish causality.", "",
   "For the per-run output, use summary.csv, arcs.csv, adjacency.csv, parameters.csv",
   "and rejections.csv. All three factor levels and both binary and",
   "multinomial categorical children are included. F includes a Poisson node with",
@@ -104,7 +130,7 @@ writeLines(lines, "results/REPORT.md")
 
 # A compact visual compares true and learned DAGs for a fixed replicate.
 grDevices::pdf("results/networks.pdf", width = 11, height = 7)
-for (experiment in LETTERS[1:6]) {
+for (experiment in unique(summary$experiment)) {
   run <- result$runs[[paste(experiment, 5000, 11, sep = "_")]]
   graphics::par(mfrow = c(1, 2), mar = c(1, 1, 3, 1))
   plot_network(run$simulation$dag, run$simulation$families, paste(experiment, "- true"))

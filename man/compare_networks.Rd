@@ -12,8 +12,7 @@ compare_networks(truth, learned)
 \value{
 A list containing adjacency matrices, \code{correct}, \code{missing}, \code{extra}
 arc matrices, \code{reversed} true arcs, and directed and skeleton error counts.
-A reversal counts twice in \code{directed_errors} and once in \code{skeleton_errors}
-only if the underlying undirected edge is absent (so a reversal alone adds 0).
+Reversing one arc adds 2 to \code{directed_errors} and 0 to \code{skeleton_errors}.
 }
 \description{
 Compare directed network structures

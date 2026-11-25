@@ -28,4 +28,6 @@ Inspect a fitted conditional distribution
 \details{
 Gaussian dispersion is RSS/n, matching the likelihood, rather than
 the degrees-of-freedom adjusted residual standard error from \code{summary.lm()}.
+If extrapolation produces a nonfinite parameter, the error identifies the
+node, parameter and positions of the affected rows.
 }

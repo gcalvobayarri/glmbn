@@ -1,11 +1,11 @@
 # Reproducible experiment results
 
-All six experiments use unconstrained bnlearn hill climbing, two random restarts,
-sample sizes 200, 1,000 and 5,000, and seeds 11, 29 and 47 (54 runs).
-Samples are nested within each seed. Reported averages use three replicates;
-they describe this small simulation study and are not estimates of general performance.
+The seven experiments use bnlearn hill climbing with two random restarts,
+training sizes 200, 1,000 and 5,000, and seeds 11, 29 and 47 (63 searches).
+A through F have no arc constraints. In G the binomial denominator requires N -> Y.
+Training samples are nested within each seed. Each average describes three replicates.
 
-Runtime: 42.0 seconds. R: 4.5.1. bnlearn: 5.2.1.
+Runtime: 49.7 seconds. R: 4.5.1. bnlearn: 5.2.1.
 
 ## Mean results across seeds
 
@@ -32,9 +32,38 @@ ignore orientation. Exact is the fraction with the entire true directed DAG.
 | F | 200 | 3.000 | 4.000 | 2.667 | 2.000 | 6.667 | 2.667 | 0.000 | 0.141 | 0 |
 | F | 1000 | 6.000 | 1.000 | 0.667 | 0.667 | 1.667 | 0.333 | 0.333 | 0.054 | 0 |
 | F | 5000 | 7.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 1.000 | 0.030 | 0 |
+| G | 200 | 1.667 | 1.333 | 0.667 | 0.667 | 2.000 | 0.667 | 0.333 | 0.068 | 0 |
+| G | 1000 | 1.667 | 1.333 | 1.000 | 0.667 | 2.333 | 1.000 | 0.333 | 0.031 | 0 |
+| G | 5000 | 3.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 1.000 | 0.013 | 0 |
 
 Parameter RMSE compares all coefficients and Gaussian standard deviations fitted
 on the true DAG. The experiment runner saves the learned models locally in experiments.rds.
+
+## Grouped binomial prediction on held-out rows
+
+In G, X and the noise variable Z are independent standard normal draws.
+The trial count N is Poisson with mean exp(0.55 + 0.35 X).
+Conditional on N and X, the success count Y is binomial with size N
+and per-trial probability plogis(-0.7 + 0.8 X). Zero trials imply zero successes.
+
+N -> Y is the single required arc. Only X -> N and X -> Y are true optional arcs.
+The optional counts and exact-recovery rate exclude the required arc.
+Each seed reserves the same 1,000 independent test rows for all three training sizes.
+For each test row, log loss is minus the natural log of the binomial probability
+assigned to its observed count. Lower mean loss is better. A zero-trial row contributes zero.
+The baseline pools training successes and trials to estimate a constant probability.
+Count RMSE compares observed successes with the predicted mean N times p.
+
+| n | required_found | optional_correct | optional_extra | optional_exact | log_loss | baseline_log_loss | count_rmse |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 200 | 1 | 0.667 | 0.667 | 0.333 | 0.841 | 0.881 | 0.731 |
+| 1000 | 1 | 0.667 | 1.000 | 0.333 | 0.840 | 0.880 | 0.730 |
+| 5000 | 1 | 2.000 | 0.000 | 1.000 | 0.766 | 0.880 | 0.646 |
+
+At n = 5000, the search recovered exactly the optional arcs in 3 of 3 replicates. Mean test log loss was 0.766 for the learned model and 0.880 for the baseline.
+
+Training and test zero-trial counts and all nine individual evaluations are in
+[binomial-holdout.csv](binomial-holdout.csv).
 
 ## Experiment A
 
@@ -259,13 +288,53 @@ Parameter comparison on the true DAG, n = 5,000, seed = 11:
 | B | G | 0.300 | 0.287 | -0.013 |
 | B | P | 0.450 | 0.449 | -0.001 |
 
+## Experiment G
+
+True DAG: `[X][Z][N|X][Y|N:X]`.
+
+Seed 11:
+
+- Correct: X -> N; N -> Y; X -> Y.
+- Missing: none.
+- Additional: none.
+- Reversed true arcs: none.
+
+Seed 29:
+
+- Correct: X -> N; N -> Y; X -> Y.
+- Missing: none.
+- Additional: none.
+- Reversed true arcs: none.
+
+Seed 47:
+
+- Correct: X -> N; N -> Y; X -> Y.
+- Missing: none.
+- Additional: none.
+- Reversed true arcs: none.
+
+Parameter comparison on the true DAG, n = 5,000, seed = 11:
+
+| node | term | truth | estimate | error |
+| --- | --- | --- | --- | --- |
+| X | (Intercept) | 0.00 | 0.021 | 0.021 |
+| X | sd | 1.00 | 0.989 | -0.011 |
+| Z | (Intercept) | 0.00 | 0.010 | 0.010 |
+| Z | sd | 1.00 | 1.003 | 0.003 |
+| N | (Intercept) | 0.55 | 0.561 | 0.011 |
+| N | X | 0.35 | 0.355 | 0.005 |
+| Y | (Intercept) | -0.70 | -0.720 | -0.020 |
+| Y | X | 0.80 | 0.798 | -0.002 |
+
 ## Interpretation and files
 
 The tests verify implemented conditionals and the search interface. Structural
 differences in these runs are statistical/search results, not by themselves proof
 of an implementation error. Finite samples, weak edges, greedy local optima,
 observational equivalence, and asymmetry between the forward and reverse
-conditional model families all matter. A learned orientation is not a causal claim.
+conditional model families all matter. These simulations generate data from the fitted
+families. Extra-Poisson variation, excess zeros or a misspecified mean can change
+the preferred directions in real data. These observational results do not establish causality.
 
 For the per-run output, use summary.csv, arcs.csv, adjacency.csv, parameters.csv
 and rejections.csv. All three factor levels and both binary and

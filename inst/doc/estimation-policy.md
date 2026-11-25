@@ -23,6 +23,10 @@ applies if a perturbed start contains an invalid local model.
 Direct fits and the default direct score callback throw errors. During wrapper
 search, failures are collected once per distinct response/parent set, a summary
 warning is emitted, and the table contains the response, parents and reason.
+The search handles explicitly classified fitting failures and estimator warnings.
+Unexpected software or configuration errors propagate to the caller.
+If separation rules out one orientation, a finite fit in the reverse direction
+can determine which arrow is returned.
 Nothing is silently assigned a finite penalty or fitted using another family.
 Direct callback users can request `failure = "reject"` for -Inf plus warnings.
 

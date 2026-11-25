@@ -1,25 +1,23 @@
 # mixedbn
 
-An R package for additive mixed Bayesian networks with **explicit Poisson,
-binomial, Gaussian and categorical node families**, using `bnlearn::hc()` and a
-custom, decomposable score based on BIC, AIC or full log-likelihood.
+In the football example, **shots set the number of trials for goals**. A Poisson
+node supplies the shots and a binomial node counts the goals. Three shots allow
+zero to three goals, and zero shots imply zero goals. Shots can also have a
+separate effect on the probability of scoring per shot.
+[Football example](inst/examples/futbol.R)
 
-Every directed family pairing is allowed when its conditional model is
-estimable. In particular, Poisson nodes can have Gaussian, Poisson and nominal
-factor parents and can be parents of Gaussian, Poisson, binary categorical and
-multinomial categorical nodes. A node can have parents from several families.
-Binomial nodes can be responses and predictors in the same way. The graph must
-be a DAG and must respect the user's arc constraints and any required trial arcs.
+`mixedbn` learns additive Bayesian networks in R with Poisson, grouped binomial,
+Gaussian and categorical nodes. It uses `bnlearn::hc()` with decomposable BIC,
+AIC or log-likelihood scores. Any estimable combination of parent families can
+enter the additive model, subject to acyclicity, user constraints and trial arcs.
 
 ## Install and try mixedbn
 
-Use R 4.4 or later. On GitHub, choose **Code → Download ZIP** and extract the
-archive, or clone the repository. Open `mixedbn.Rproj` or start R in the
-directory containing `DESCRIPTION`. Run the following in R.
+With R 4.4 or later and `remotes` installed, this command installs version 0.4.0.
+To install `remotes` for the first time, run `install.packages("remotes")`.
 
 ```r
-install.packages("remotes")  # once
-remotes::install_local(".", dependencies = NA, upgrade = "never")
+remotes::install_github("gcalvobayarri/mixedbn@v0.4.0", upgrade = "never")
 library(mixedbn)
 
 # Fit the bundled football example and print four match scenarios
@@ -29,7 +27,7 @@ source(system.file("examples", "futbol.R", package = "mixedbn", mustWork = TRUE)
 The installer reads the runtime dependencies from `DESCRIPTION`, including
 `bnlearn`, `nnet` and `lpSolve`. The football example prints the learned arcs,
 the fitted coefficients and the expected goals and assists for each scenario.
-For an example covering all six simulation experiments, run the installed
+For an example covering all seven simulation experiments, run the installed
 `examples/quick-start.R` script in the same way.
 
 ## Use
@@ -168,6 +166,13 @@ candidate graphs.
 
 ## Integration with bnlearn
 
+The `abn` package also fits additive networks with mixed node families and
+supports maximum-likelihood estimation and information criteria. Here the
+grouped binomial trial count can come from a Poisson node in the graph.
+`mixedbn` implements this through a custom score for `bnlearn` and records
+which candidate fits fail its estimability checks. [abn model fitting](https://r-bayesian-networks.org/reference/fitAbn.html)
+and [abn score cache](https://r-bayesian-networks.org/reference/buildScoreCache.html).
+
 `learn_network()` calls the installed `bnlearn::hc()` with
 `score = "custom-score"`, `fun = local_score` and arguments including the
 families and selected criterion.
@@ -203,12 +208,24 @@ See [the full policy](inst/doc/estimation-policy.md). In brief:
   logistic models and for the zero-count recession directions of Poisson models.
 - Search assigns such candidates `-Inf`, emits an aggregate warning and records
   every rejected local parent set in `attr(dag, "mixedbn_diagnostics")`. Invalid
-  data and invalid declarations remain errors. The effective initial network and
+  data, invalid declarations and unexpected errors stop the search. The effective initial network and
   the returned network must have finite scores.
+- If separation excludes a categorical response given a numeric parent, the
+  reverse direction may remain estimable and win. Inspect the rejection table
+  when interpreting an individual arrow.
 - `-Inf` means excluded from the domain of regular, successfully fitted
   models. It is not a fabricated finite likelihood or a claim about the
   likelihood supremum of a separated model. Numerical failure can exclude a
   theoretically estimable graph; diagnostics and controls make that visible.
+
+A Poisson node assumes equal conditional mean and variance given its parents.
+When the conditional variance is larger, adding a parent can look more
+attractive under the Poisson score, including for an unrelated predictor.
+Excess zeros or an incorrect mean relationship can also affect orientation.
+
+**Upgrading from 0.3.0.** If a data column was named exactly `.`, rerun
+structure learning and refit saved models. Earlier formulas could include
+other columns whenever that node was used as a predictor.
 
 ## Tests and experiments
 
@@ -227,14 +244,16 @@ recent local results are in the [validation report](results/VALIDATION.md).
 To reproduce the simulation study, run `source("scripts/run-experiments.R")`
 from the project root after bootstrap.
 
-The full runner executes **54 unconstrained searches**: six experiments, three
-sample sizes (200, 1,000, 5,000), three seeds (11, 29, 47), and two random
-restarts per search. Within a seed, smaller samples are prefixes of the largest
-sample. The true DAG is never supplied to the search. A smaller interactive run:
+The full runner executes **63 searches** across seven experiments, three training
+sizes (200, 1,000, 5,000) and three seeds (11, 29, 47), with two random restarts.
+Within a seed, smaller training samples are prefixes of the largest one.
+A–F start with an empty graph. G starts with its required trial arc. For a
+smaller interactive run, use the following in R.
 
 ```r
 study <- run_experiments(sizes = c(200, 1000), seeds = 11)
 study$summary
+study$binomial_evaluation         # optional arcs and held-out prediction in G
 study$runs$F_1000_11$comparison   # adjacency matrices and detailed arc differences
 study$runs$F_1000_11$parameters   # true-DAG parameter recovery
 ```
@@ -247,6 +266,12 @@ study$runs$F_1000_11$parameters   # true-DAG parameter recovery
 | D | Poisson -> Gaussian |
 | E | Poisson -> binary categorical and Poisson -> three-level categorical |
 | F | Six-node mixed DAG with simultaneous mixed-type parents and children |
+| G | Gaussian X predicts trial count N and success probability for Y. N sets the binomial size. Z is independent. |
+
+G evaluates the learned binomial conditional on 1,000 independent test rows
+per seed, including zero-trial rows. Its separate table counts the optional
+arcs, compares predictive log loss against a constant probability fitted on
+training rows, and reports RMSE for the success count. [Per-run evaluation](results/binomial-holdout.csv)
 
 Read [the generated experiment report](results/REPORT.md) for actual recovery
 results, arc errors and coefficient estimates. The `results` directory also
@@ -273,8 +298,9 @@ identification. Three seeds provide reproducible checks, not a large benchmark.
 - `R/experiments.R`: true DAG specifications, topological simulation, study runner.
 
 Future families can add callbacks without changing the search algorithm. A
-public custom-family registration API is deliberately deferred. The planned
-order is Gamma, Beta, negative binomial, then user-defined families. A categorical
+public custom-family registration API is deliberately deferred. A negative
+binomial conditional with estimated dispersion is the next candidate for
+overdispersed counts. Gamma and Beta are also planned. A categorical
 factor is a class label; its two-level case has a Bernoulli likelihood with one
 trial. A binomial response counts successes and requires its trial count.
 Gamma/Beta precision and negative-binomial dispersion will need their

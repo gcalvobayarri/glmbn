@@ -2,13 +2,14 @@
 % Please edit documentation in R/experiments.R
 \name{run_experiments}
 \alias{run_experiments}
-\title{Run all six structure-learning experiments}
+\title{Run all seven structure-learning experiments}
 \usage{
 run_experiments(
   sizes = c(200L, 1000L, 5000L),
   seeds = c(11L, 29L, 47L),
   restart = 0L,
-  control = mixedbn_control()
+  control = mixedbn_control(),
+  test_n = 1000L
 )
 }
 \arguments{
@@ -19,20 +20,28 @@ run_experiments(
 \item{restart}{Number of bnlearn random restarts.}
 
 \item{control}{Numerical fitting controls.}
+
+\item{test_n}{Number of independent test rows per seed in experiment G.}
 }
 \value{
 A list with a \code{summary} data frame, full \code{runs} (including adjacency
 matrices, correct/missing/additional arcs, true-DAG parameter comparisons,
-learned fitted models and rejection diagnostics), and the settings.
+learned fitted models and rejection diagnostics), \code{binomial_evaluation}
+(one row per training size and seed for G), and the settings.
 }
 \description{
-Run all six structure-learning experiments
+Run all seven structure-learning experiments
 }
 \details{
 Parameters are compared on the true DAG to separate estimation error
 from structural mistakes. Models fitted on the learned DAG are also retained.
-Search uses an empty start, no constraints, and no knowledge of the true DAG.
+Search starts with the required trial arc in G and an empty graph in A--F.
 Within a replicate, smaller samples are prefixes of the largest sample.
 Simulation and fitting both use treatment contrasts to compare coefficients
 in the same parameterization. The caller's contrast options are restored.
+G reserves the last \code{test_n} independent rows after the largest training
+sample for evaluation at every size. It reports required and optional
+arcs separately. Binomial log loss is the mean negative log probability
+of the observed success count, including zero-trial rows. The baseline
+estimates a constant per-trial probability on the training data.
 }

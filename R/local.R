@@ -48,19 +48,23 @@ fit_local <- function(node, parents = character(), data, families,
                   node, subclass = "mixedbn_trial_arc_error")
     if (!definition$predictor) predictors <- setdiff(parents, definition$size)
   }
-  formula <- local_formula(node, predictors)
+  formula <- local_formula(node, predictors, definition$size)
   spec <- family_specs()[[family]]
-  tryCatch(withCallingHandlers({
+  tryCatch({
     x <- stats::model.matrix(formula, data = data)
     if (qr(x)$rank != ncol(x)) local_error("Rank-deficient design: model is not identifiable.")
     y <- data[[node]]
-    model <- if (is.null(definition)) spec$fit(formula, data, x, y, control) else
-      spec$fit(formula, data, x, y, control, definition)
+    model <- withCallingHandlers(
+      if (is.null(definition)) spec$fit(formula, data, x, y, control) else
+        spec$fit(formula, data, x, y, control, definition),
+      warning = function(w) local_error(paste("Estimation warning:", conditionMessage(w))))
     ll <- stats::logLik(model)
     npar <- spec$parameters(ncol(x), y)
-    if (any(!is.finite(stats::coef(model))) || !is.finite(ll) ||
-        attr(ll, "df") != npar || nrow(stats::model.frame(model)) != nrow(data))
-      local_error("Non-finite fit or unexpected likelihood degrees of freedom/sample size.")
+    if (any(!is.finite(stats::coef(model))) || !is.finite(ll))
+      local_error("Non-finite coefficients or log-likelihood.")
+    if (attr(ll, "df") != npar || nrow(stats::model.frame(model)) != nrow(data))
+      stop(sprintf("Unexpected likelihood degrees of freedom or row count for node '%s'.", node),
+           call. = FALSE)
     loglik <- as.numeric(ll)
     nobs <- nrow(data)
     bic_score <- loglik - npar * log(nobs) / 2
@@ -71,8 +75,10 @@ fit_local <- function(node, parents = character(), data, families,
                    criterion = criterion, score = value,
                    aic = -2 * aic_score, bic = -2 * bic_score),
               class = "mixedbn_local")
-  }, warning = function(w) local_error(paste("Estimation warning:", conditionMessage(w)))),
-  error = function(e) local_error(conditionMessage(e), node))
+  }, mixedbn_fit_error = function(e) {
+    e$message <- sprintf("Node '%s': %s", node, conditionMessage(e))
+    stop(e)
+  })
 }
 
 #' Local score callback for bnlearn

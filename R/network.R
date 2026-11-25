@@ -83,7 +83,8 @@ learn_network <- function(data, families, start = NULL, whitelist = NULL,
   attr(dag, "mixedbn_score") <- criterion
   attr(dag, "mixedbn_diagnostics") <- table
   if (nrow(table)) warning(sprintf(
-    "Rejected %d unscorable parent sets; inspect attr(dag, 'mixedbn_diagnostics').",
+    paste("Rejected %d unscorable parent sets. A rejection can rule out an arc direction.",
+          "Inspect attr(dag, 'mixedbn_diagnostics')."),
     nrow(table)), call. = FALSE)
   dag
 }
@@ -166,12 +167,20 @@ fit_network <- function(dag, data, families, control = mixedbn_control(),
 #'   and `mean` (the expected number of successes).
 #' @details Gaussian dispersion is RSS/n, matching the likelihood, rather than
 #'   the degrees-of-freedom adjusted residual standard error from `summary.lm()`.
+#'   If extrapolation produces a nonfinite parameter, the error identifies the
+#'   node, parameter and positions of the affected rows.
 #' @export
 conditional_parameters <- function(object, node, newdata = NULL) {
   if (!inherits(object, "mixedbn_fit") || !is.character(node) || length(node) != 1L ||
       is.na(node) || !node %in% names(object$locals))
     stop("Supply a mixedbn_fit object and one valid node name.", call. = FALSE)
   local <- object$locals[[node]]
+  if ("." %in% local$parents) {
+    predictors <- all.vars(stats::delete.response(stats::terms(local$model)))
+    if (any(!predictors %in% local$parents))
+      stop(sprintf("Stored model for node '%s' uses undeclared predictors. Refit the network.",
+                   node), call. = FALSE)
+  }
   if (!is.null(newdata)) {
     if (!is.data.frame(newdata) || any(!local$parents %in% names(newdata)))
       stop("newdata must contain every parent column.", call. = FALSE)
@@ -191,7 +200,17 @@ conditional_parameters <- function(object, node, newdata = NULL) {
       }
     }
   }
-  family_specs()[[local$family]]$distribution(local$model, newdata)
+  parameters <- family_specs()[[local$family]]$distribution(local$model, newdata)
+  for (name in names(parameters)) {
+    value <- parameters[[name]]
+    if (!is.numeric(value) || all(is.finite(value))) next
+    if (name == "sd") stop(sprintf("Non-finite fitted sd for node '%s'.", node), call. = FALSE)
+    invalid <- !is.finite(value)
+    rows <- if (is.matrix(value)) which(rowSums(invalid) > 0) else which(invalid)
+    stop(sprintf("Non-finite %s for node '%s' at prediction rows %s.",
+                 name, node, paste(rows, collapse = ", ")), call. = FALSE)
+  }
+  parameters
 }
 
 #' @export
@@ -228,8 +247,7 @@ print.mixedbn_fit <- function(x, ...) {
 #' @param truth,learned Two `bn` DAGs with identical nodes.
 #' @return A list containing adjacency matrices, `correct`, `missing`, `extra`
 #'   arc matrices, `reversed` true arcs, and directed and skeleton error counts.
-#'   A reversal counts twice in `directed_errors` and once in `skeleton_errors`
-#'   only if the underlying undirected edge is absent (so a reversal alone adds 0).
+#'   Reversing one arc adds 2 to `directed_errors` and 0 to `skeleton_errors`.
 #' @export
 compare_networks <- function(truth, learned) {
   nodes <- bnlearn::nodes(truth)

@@ -89,3 +89,22 @@ test_that("predictions respect the available trial counts of binomial parents", 
   expect_equal(conditional_parameters(fit, "G", transform(parents, N = B))$mean, pred$mean)
   expect_equal(unname(conditional_parameters(fit, "A")$prob), rep(mean(d$A) / 3, nrow(d)))
 })
+test_that("a trial source named dot retains its size and predictor roles", {
+  set.seed(18)
+  d <- data.frame(. = rpois(200, 2), Z = rnorm(200))
+  d$Y <- rbinom(nrow(d), d[["."]], plogis(-0.4 + 0.2 * d[["."]]))
+  f <- c(. = "poisson", Z = "gaussian", Y = "binomial")
+  dag <- bnlearn::set.arc(bnlearn::empty.graph(names(d)), ".", "Y")
+  reference <- data.frame(N = d[["."]], Y = d$Y)
+  for (include_size in c(FALSE, TRUE)) {
+    trials <- list(Y = list(size = ".", predictor = include_size))
+    fit <- fit_network(dag, d, f, trials = trials)
+    form <- if (include_size) cbind(Y, N - Y) ~ N else cbind(Y, N - Y) ~ 1
+    ref <- glm(form, family = binomial(), data = reference)
+    expect_equal(fit$locals$Y$npar, if (include_size) 2 else 1)
+    expect_equal(fit$locals$Y$loglik, as.numeric(logLik(ref)))
+    pred <- conditional_parameters(fit, "Y", data.frame(. = c(0, 3)))
+    expect_equal(pred$size, c(0, 3))
+    expect_equal(pred$prob, predict(ref, data.frame(N = c(0, 3)), type = "response"))
+  }
+})

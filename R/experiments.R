@@ -29,7 +29,11 @@ experiment_spec <- function(experiment) {
       P = p(c("(Intercept)" = 0.2, Cb = 0.4, Cc = -0.35, G = 0.45)),
       H = g(c("(Intercept)" = 0.3, P = 0.6), sd = 0.8),
       Q = p(c("(Intercept)" = -0.1, Cb = 0.2, Cc = -0.2, H = 0.3)),
-      B = bin(c("(Intercept)" = -0.5, G = 0.3, P = 0.45)))))
+      B = bin(c("(Intercept)" = -0.5, G = 0.3, P = 0.45)))),
+    G = list(model = "[X][Z][N|X][Y|X:N]", trials = list(Y = "N"), nodes = list(
+      X = g(c("(Intercept)" = 0)), Z = g(c("(Intercept)" = 0)),
+      N = p(c("(Intercept)" = 0.55, X = 0.35)),
+      Y = list(family = "binomial", beta = c("(Intercept)" = -0.7, X = 0.8)))))
 }
 
 with_seed <- function(seed, code) {
@@ -45,28 +49,31 @@ with_seed <- function(seed, code) {
   force(code)
 }
 
-#' Simulate one of six reproducible mixed-network experiments
+#' Simulate one of seven reproducible mixed-network experiments
 #'
-#' @param experiment Letter A through F: Poisson chain; Gaussian to Poisson;
+#' @param experiment Letter A through G: Poisson chain; Gaussian to Poisson;
 #'   categorical to Poisson; Poisson to Gaussian; Poisson to both binary and
-#'   multinomial categorical; or a six-node mixed network.
+#'   multinomial categorical; a six-node mixed network; or grouped binomial
+#'   successes with a Poisson trial source and an independent noise node.
 #' @param n Sample size, at least two.
 #' @param seed Nonnegative integer random seed. The caller's RNG state is restored.
 #' @return A list with `data`, true `dag`, `families`, `truth` (coefficients,
-#'   levels and Gaussian standard deviations), and topological `order`.
+#'   levels and Gaussian standard deviations), topological `order`, and binomial
+#'   `trials` when applicable. The true DAG also retains the trial definitions.
 #' @details Data are generated in topological order using treatment contrasts
 #'   for nominal factors, regardless of the caller's global contrast options.
 #' @export
 #' @examples
 #' ex <- simulate_experiment("F", 500, seed = 42)
 #' bnlearn::arcs(ex$dag)
-simulate_experiment <- function(experiment = c("A", "B", "C", "D", "E", "F"),
+simulate_experiment <- function(experiment = c("A", "B", "C", "D", "E", "F", "G"),
                                 n = 500L, seed = 1L) {
   experiment <- match.arg(experiment)
   if (length(n) != 1L || !is.numeric(n) || !is.finite(n) || n < 2 || n != floor(n))
     stop("n must be an integer of at least two.", call. = FALSE)
   spec <- experiment_spec(experiment)
   dag <- bnlearn::model2network(spec$model)
+  attr(dag, "mixedbn_trials") <- spec$trials
   order <- bnlearn::node.ordering(dag)
   families <- vapply(spec$nodes, `[[`, character(1), "family")
   old <- options(contrasts = c("contr.treatment", "contr.poly"))
@@ -76,6 +83,9 @@ simulate_experiment <- function(experiment = c("A", "B", "C", "D", "E", "F"),
     for (node in order) {
       par <- spec$nodes[[node]]
       parents <- names(spec$nodes)[names(spec$nodes) %in% bnlearn::parents(dag, node)]
+      # In experiment G the trial source supplies the size only.
+      size_node <- spec$trials[[node]]
+      parents <- setdiff(parents, size_node)
       data[[node]] <- 0
       x <- stats::model.matrix(local_formula(node, parents), data)
       if (par$family == "categorical" && length(par$levels) > 2L) {
@@ -88,6 +98,7 @@ simulate_experiment <- function(experiment = c("A", "B", "C", "D", "E", "F"),
         eta <- as.numeric(x %*% par$beta[colnames(x)])
         data[[node]] <- switch(par$family,
           poisson = as.double(stats::rpois(n, exp(eta))),
+          binomial = as.double(stats::rbinom(n, data[[size_node]], stats::plogis(eta))),
           gaussian = stats::rnorm(n, eta, par$sd),
           categorical = factor(ifelse(stats::rbinom(n, 1, stats::plogis(eta)) == 1,
                                       par$levels[2], par$levels[1]), levels = par$levels))
@@ -96,7 +107,7 @@ simulate_experiment <- function(experiment = c("A", "B", "C", "D", "E", "F"),
     data[names(spec$nodes)]
   })
   list(data = data, dag = dag, families = families, truth = spec$nodes,
-       order = order, experiment = experiment, seed = seed)
+       order = order, experiment = experiment, seed = seed, trials = spec$trials)
 }
 
 parameter_comparison <- function(fit, truth) {
@@ -122,38 +133,73 @@ parameter_comparison <- function(fit, truth) {
   }))
 }
 
-#' Run all six structure-learning experiments
+evaluate_binomial_experiment <- function(fit, simulation, comparison, test) {
+  train <- simulation$data
+  prediction <- conditional_parameters(fit, "Y", test[fit$locals$Y$parents])
+  baseline_prob <- sum(train$Y) / sum(train$N)
+  required <- trial_arcs(simulation$trials)
+  truth <- comparison$true_adjacency
+  learned <- comparison$learned_adjacency
+  required_found <- sum(learned[required])
+  truth[required] <- 0L
+  learned[required] <- 0L
+  data.frame(
+    n = nrow(train), seed = simulation$seed, test_n = nrow(test),
+    train_zero = sum(train$N == 0), test_zero = sum(test$N == 0),
+    required_found = required_found, required_total = nrow(required),
+    optional_true = sum(truth), optional_correct = sum(truth == 1L & learned == 1L),
+    optional_missing = sum(truth == 1L & learned == 0L),
+    optional_extra = sum(truth == 0L & learned == 1L), optional_exact = all(truth == learned),
+    log_loss = -mean(stats::dbinom(test$Y, test$N, prediction$prob, log = TRUE)),
+    baseline_log_loss = -mean(stats::dbinom(test$Y, test$N, baseline_prob, log = TRUE)),
+    count_rmse = sqrt(mean((test$Y - prediction$mean)^2)))
+}
+
+#' Run all seven structure-learning experiments
 #'
 #' @param sizes Vector of integer sample sizes.
 #' @param seeds Vector of replicate seeds, crossed with experiments and sizes.
 #' @param restart Number of bnlearn random restarts.
 #' @param control Numerical fitting controls.
+#' @param test_n Number of independent test rows per seed in experiment G.
 #' @return A list with a `summary` data frame, full `runs` (including adjacency
 #'   matrices, correct/missing/additional arcs, true-DAG parameter comparisons,
-#'   learned fitted models and rejection diagnostics), and the settings.
+#'   learned fitted models and rejection diagnostics), `binomial_evaluation`
+#'   (one row per training size and seed for G), and the settings.
 #' @details Parameters are compared on the true DAG to separate estimation error
 #'   from structural mistakes. Models fitted on the learned DAG are also retained.
-#'   Search uses an empty start, no constraints, and no knowledge of the true DAG.
+#'   Search starts with the required trial arc in G and an empty graph in A--F.
 #'   Within a replicate, smaller samples are prefixes of the largest sample.
 #'   Simulation and fitting both use treatment contrasts to compare coefficients
 #'   in the same parameterization. The caller's contrast options are restored.
+#'   G reserves the last `test_n` independent rows after the largest training
+#'   sample for evaluation at every size. It reports required and optional
+#'   arcs separately. Binomial log loss is the mean negative log probability
+#'   of the observed success count, including zero-trial rows. The baseline
+#'   estimates a constant per-trial probability on the training data.
 #' @export
 run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 47L),
-                            restart = 0L, control = mixedbn_control()) {
+                            restart = 0L, control = mixedbn_control(), test_n = 1000L) {
   if (!length(sizes) || anyNA(sizes) || any(!is.finite(sizes)) ||
       any(sizes < 2 | sizes != floor(sizes)) || !length(seeds))
     stop("Provide valid sizes and at least one seed.", call. = FALSE)
+  if (!is.numeric(test_n) || length(test_n) != 1L || !is.finite(test_n) ||
+      test_n < 1 || test_n != floor(test_n))
+    stop("test_n must be a positive integer.", call. = FALSE)
   control <- check_control(control)
   old <- options(contrasts = c("contr.treatment", "contr.poly"))
   on.exit(options(old), add = TRUE)
   runs <- list()
-  for (experiment in LETTERS[1:6]) for (seed in seeds) {
-    # Simulate once, so sample sizes are genuinely nested.
-    full <- simulate_experiment(experiment, max(sizes), seed)
+  binomial_evaluation <- list()
+  max_train <- max(sizes)
+  for (experiment in LETTERS[1:7]) for (seed in seeds) {
+    total <- if (experiment == "G") max_train + as.double(test_n) else max_train
+    full <- simulate_experiment(experiment, total, seed)
+    if (experiment == "G") test <- full$data[max_train + seq_len(test_n), , drop = FALSE]
     for (n in sizes) {
       ex <- full
       ex$data <- full$data[seq_len(n), , drop = FALSE]
-      dag <- with_seed(seed, learn_network(ex$data, ex$families,
+      dag <- with_seed(seed, learn_network(ex$data, ex$families, trials = ex$trials,
                                            restart = restart, control = control))
       comparison <- compare_networks(ex$dag, dag)
       fitted <- fit_network(dag, ex$data, ex$families, control)
@@ -171,6 +217,8 @@ run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 4
                           parameter_rmse = sqrt(mean(params$error^2)),
                           rejected = nrow(attr(dag, "mixedbn_diagnostics")))
       key <- paste(experiment, n, seed, sep = "_")
+      if (experiment == "G")
+        binomial_evaluation[[key]] <- evaluate_binomial_experiment(fitted, ex, comparison, test)
       runs[[key]] <- list(summary = row, simulation = ex, learned = dag,
                            comparison = comparison, fitted = fitted, true_fit = true_fit,
                            parameters = params,
@@ -178,5 +226,7 @@ run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 4
     }
   }
   list(summary = do.call(rbind, lapply(runs, `[[`, "summary")), runs = runs,
-       settings = list(sizes = sizes, seeds = seeds, restart = restart, control = control))
+       binomial_evaluation = do.call(rbind, binomial_evaluation),
+       settings = list(sizes = sizes, seeds = seeds, restart = restart, control = control,
+                       test_n = test_n))
 }

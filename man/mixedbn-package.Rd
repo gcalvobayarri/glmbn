@@ -10,12 +10,20 @@ Explicit Poisson, binomial, Gaussian and categorical families with bnlearn struc
 learning with BIC, AIC or full log-likelihood. See \code{\link[=learn_network]{learn_network()}} and
 \code{\link[=fit_network]{fit_network()}}.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/gcalvobayarri/mixedbn}
+  \item Report bugs at \url{https://github.com/gcalvobayarri/mixedbn/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Gabriel \email{gabriel.calvo@uv.es}
+\strong{Maintainer}: Gabriel Calvo \email{gabriel.calvo@uv.es}
 
 Authors:
 \itemize{
-  \item Gabriel \email{gabriel.calvo@uv.es}
+  \item Gabriel Calvo \email{gabriel.calvo@uv.es}
 }
 
 }

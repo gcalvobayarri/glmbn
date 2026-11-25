@@ -1,8 +1,8 @@
 Package: mixedbn
 Type: Package
 Title: Mixed Bayesian Networks with Poisson and Binomial Nodes
-Version: 0.3.0
-Authors@R: person("Gabriel", role = c("aut", "cre"),
+Version: 0.4.0
+Authors@R: person("Gabriel", "Calvo", role = c("aut", "cre"),
     email = "gabriel.calvo@uv.es")
 Description: Learns additive mixed Bayesian networks with explicitly specified
     Poisson, binomial, Gaussian and categorical node families. Binomial trial
@@ -11,6 +11,8 @@ Description: Learns additive mixed Bayesian networks with explicitly specified
     'bnlearn'. Stores conditional models separately and checks identifiability,
     separation and convergence. Includes reproducible simulation experiments.
 License: MIT + file LICENSE
+URL: https://github.com/gcalvobayarri/mixedbn
+BugReports: https://github.com/gcalvobayarri/mixedbn/issues
 Encoding: UTF-8
 Depends: R (>= 4.4.0)
 Imports: bnlearn (>= 5.0), nnet, lpSolve, stats, graphics

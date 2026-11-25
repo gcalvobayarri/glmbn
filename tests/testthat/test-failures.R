@@ -70,3 +70,15 @@ test_that("invalid specifications are never converted into statistical rejection
   expect_error(local_score("P", character(), d,
                             list(families = c(P = "poisson"), failure = "reject")), "Invalid")
 })
+test_that("unexpected errors propagate in search rejection mode", {
+  ex <- simulate_experiment("C", 120, 5)
+  diagnostics <- new.env(parent = emptyenv())
+  old <- options(contrasts = c("mixedbn_missing_contrast", "contr.poly"))
+  on.exit(options(old), add = TRUE)
+  err <- tryCatch(local_score("P", "C", ex$data, list(families = ex$families,
+                  failure = "reject", diagnostics = diagnostics)), error = identity)
+  expect_s3_class(err, "error")
+  expect_false(inherits(err, "mixedbn_fit_error"))
+  expect_length(ls(diagnostics), 0L)
+  expect_error(learn_network(ex$data, ex$families), "mixedbn_missing_contrast")
+})
