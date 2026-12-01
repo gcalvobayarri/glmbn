@@ -99,14 +99,17 @@ fit_beta <- function(formula, data, x, y, control) {
                  precision = unname(exp(opt$par[q + 1L])), loglik = -opt$value * length(y),
                  model = frame, terms = attr(frame, "terms"), contrasts = attr(x, "contrasts"),
                  xlevels = lapply(Filter(is.factor, frame), levels)),
-            class = "mixedbn_beta")
+            class = c("glmbn_beta", "mixedbn_beta"))
 }
 
 #' @export
-logLik.mixedbn_beta <- function(object, ...) {
+logLik.glmbn_beta <- function(object, ...) {
   structure(object$loglik, df = length(object$coefficients) + 1L,
             nobs = nrow(object$model), class = "logLik")
 }
+
+#' @export
+logLik.mixedbn_beta <- logLik.glmbn_beta
 
 beta_distribution <- function(model, newdata) {
   terms <- stats::delete.response(model$terms)

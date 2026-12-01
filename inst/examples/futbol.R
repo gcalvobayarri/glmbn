@@ -1,5 +1,5 @@
 # Cada fila simula a un jugador en un partido.
-library(mixedbn)
+library(glmbn)
 
 set.seed(42)
 n <- 1800

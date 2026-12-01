@@ -1,4 +1,4 @@
-Package: mixedbn
+Package: glmbn
 Type: Package
 Title: Mixed Bayesian Networks with Poisson and Binomial Nodes
 Version: 0.4.0.9000
@@ -11,8 +11,8 @@ Description: Learns additive mixed Bayesian networks with explicitly specified
     'bnlearn'. Stores conditional models separately and checks identifiability,
     separation and convergence. Includes reproducible simulation experiments.
 License: MIT + file LICENSE
-URL: https://github.com/gcalvobayarri/mixedbn
-BugReports: https://github.com/gcalvobayarri/mixedbn/issues
+URL: https://github.com/gcalvobayarri/glmbn
+BugReports: https://github.com/gcalvobayarri/glmbn/issues
 Encoding: UTF-8
 Depends: R (>= 4.4.0)
 Imports: bnlearn (>= 5.0), nnet, lpSolve, stats, graphics

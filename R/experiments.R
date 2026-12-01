@@ -86,7 +86,7 @@ simulate_experiment <- function(experiment = LETTERS[1:11],
     stop("n must be an integer of at least two.", call. = FALSE)
   spec <- experiment_spec(experiment)
   dag <- bnlearn::model2network(spec$model)
-  attr(dag, "mixedbn_trials") <- spec$trials
+  dag <- with_dag_attributes(dag, trials = spec$trials)
   order <- bnlearn::node.ordering(dag)
   families <- vapply(spec$nodes, `[[`, character(1), "family")
   old <- options(contrasts = c("contr.treatment", "contr.poly"))
@@ -231,7 +231,7 @@ evaluate_continuous_experiment <- function(fit, ex, test) {
 #'   estimates a constant per-trial probability on the training data.
 #' @export
 run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 47L),
-                            restart = 0L, control = mixedbn_control(), test_n = 1000L,
+                            restart = 0L, control = glmbn_control(), test_n = 1000L,
                             experiments = LETTERS[1:7]) {
   if (!is.character(experiments) || !length(experiments) || anyDuplicated(experiments) ||
       any(!experiments %in% LETTERS[1:11])) stop("Choose distinct experiments A through K.")
@@ -272,7 +272,7 @@ run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 4
                           exact = comparison$directed_errors == 0,
                           learned_score = fitted$score, true_score = true_fit$score,
                           parameter_rmse = sqrt(mean(params$error^2, na.rm = TRUE)),
-                          rejected = nrow(attr(dag, "mixedbn_diagnostics")))
+                          rejected = nrow(attr(dag, "glmbn_diagnostics")))
       key <- paste(experiment, n, seed, sep = "_")
       if (experiment %in% LETTERS[8:11])
         continuous_evaluation[[key]] <- evaluate_continuous_experiment(fitted, ex, test)
@@ -281,7 +281,7 @@ run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 4
       runs[[key]] <- list(summary = row, simulation = ex, learned = dag,
                            comparison = comparison, fitted = fitted, true_fit = true_fit,
                            parameters = params,
-                           diagnostics = attr(dag, "mixedbn_diagnostics"))
+                           diagnostics = attr(dag, "glmbn_diagnostics"))
     }
   }
   list(summary = do.call(rbind, lapply(runs, `[[`, "summary")), runs = runs,

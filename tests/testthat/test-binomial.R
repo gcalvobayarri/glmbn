@@ -33,7 +33,7 @@ test_that("grouped binomial likelihood uses each Poisson trial count including z
   expect_error(learn_network(d, f, trials = trials, blacklist = matrix(c("N", "Y"), 1)),
                "conflict.*N -> Y")
   expect_error(score_network(bnlearn::empty.graph(names(d)), d, f, trials = trials),
-               "trial source.*must be a parent", class = "mixedbn_fit_error")
+               "trial source.*must be a parent", class = "glmbn_fit_error")
 })
 
 test_that("binomial nodes work as predictors and responses across families", {
@@ -66,10 +66,10 @@ test_that("binomial inputs and nonestimable fits are rejected", {
   expect_error(node_families(f, d, list(Y = "X")), "name of a Poisson node")
   expect_error(node_families(f, d, list(Y = 1)), "cannot exceed")
   expect_error(fit_local("Y", c("N", "X"), d, f, trials = list(Y = "N")),
-               "Rank-deficient binomial", class = "mixedbn_fit_error")
+               "Rank-deficient binomial", class = "glmbn_fit_error")
   d$Y <- c(0, 3, 3, 3)
   expect_error(fit_local("Y", "N", d, f, trials = list(Y = "N")),
-               "binomial separation", class = "mixedbn_fit_error")
+               "binomial separation", class = "glmbn_fit_error")
 })
 
 test_that("predictions respect the available trial counts of binomial parents", {

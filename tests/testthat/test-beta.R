@@ -17,9 +17,9 @@ test_that("perfect Beta fits are rejected and nearby fits have finite precision"
   d <- beta_case$data
   f <- c(X = "gaussian", Y = "beta")
   d$Y <- .6
-  expect_error(fit_local("Y", character(), d, f), "perfect fit", class = "mixedbn_fit_error")
+  expect_error(fit_local("Y", character(), d, f), "perfect fit", class = "glmbn_fit_error")
   d$Y <- ifelse(d$X == 0, .2, .6)
-  expect_error(fit_local("Y", "X", d, f), "perfect fit", class = "mixedbn_fit_error")
+  expect_error(fit_local("Y", "X", d, f), "perfect fit", class = "glmbn_fit_error")
   d$Y <- d$Y + rep(c(-1, 1) * 1e-5, 4)
   local <- fit_local("Y", "X", d, f)
   expect_true(is.finite(local$model$precision) && local$model$precision > 1e8)
@@ -57,6 +57,6 @@ test_that("Beta scores and factor predictions use the declared parent only", {
   expected <- c(bic = ll - 3 * log(8) / 2, aic = ll - 3, loglik = ll)
   for (s in names(expected))
     expect_equal(fit_local("Y", ".", d, f, score = s)$score, unname(expected[s]), tolerance = 1e-6)
-  expect_error(fit_local("Y", ".", d, f, control = mixedbn_control(information_tol = .99)),
-               "information", class = "mixedbn_fit_error")
+  expect_error(fit_local("Y", ".", d, f, control = glmbn_control(information_tol = .99)),
+               "information", class = "glmbn_fit_error")
 })

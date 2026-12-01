@@ -1,3 +1,3 @@
 library(testthat)
-library(mixedbn)
-test_check("mixedbn")
+library(glmbn)
+test_check("glmbn")

@@ -13,7 +13,7 @@ test_that("unconstrained mixed-family searches fit, score and predict in both di
     parent <- setdiff(names(data), child)
     dag <- learn_network(data, families)
     expect_identical(bnlearn::parents(dag, child), parent)
-    expect_equal(nrow(attr(dag, "mixedbn_diagnostics")), 0L)
+    expect_equal(nrow(attr(dag, "glmbn_diagnostics")), 0L)
     for (criterion in c("bic", "aic", "loglik")) {
       fit <- fit_network(dag, data, families, score = criterion)
       local <- score_network(dag, data, families, by_node = TRUE, score = criterion)
@@ -56,12 +56,12 @@ test_that("unconstrained mixed-family searches fit, score and predict in both di
     expect_error(node_families(mixed, data, list(Y = parent)), "Poisson node")
     data$copy <- data[[parent]]
     expect_error(fit_local(child, c(parent, "copy"), data, c(mixed, copy = unname(mixed[parent])),
-                           trials = list(Y = "N")), "Rank-deficient", class = "mixedbn_fit_error")
+                           trials = list(Y = "N")), "Rank-deficient", class = "glmbn_fit_error")
   }
 })
 
 test_that("unexpected configuration errors propagate during Gamma and Beta scoring", {
-  old <- options(contrasts = c("mixedbn_missing_contrast", "contr.poly"))
+  old <- options(contrasts = c("glmbn_missing_contrast", "contr.poly"))
   on.exit(options(old), add = TRUE)
   data <- data.frame(C = factor(rep(c("a", "b"), 10)), Y = seq(.1, .9, length.out = 20))
   for (family in c("gamma", "beta")) {
@@ -70,10 +70,10 @@ test_that("unexpected configuration errors propagate during Gamma and Beta scori
     err <- tryCatch(local_score("Y", "C", data, list(families = families, failure = "reject",
                                                     diagnostics = diagnostics)), error = identity)
     expect_s3_class(err, "error")
-    expect_match(conditionMessage(err), "mixedbn_missing_contrast")
-    expect_false(inherits(err, "mixedbn_fit_error"))
+    expect_match(conditionMessage(err), "glmbn_missing_contrast")
+    expect_false(inherits(err, "glmbn_fit_error"))
     expect_length(ls(diagnostics), 0L)
-    expect_error(learn_network(data, families), "mixedbn_missing_contrast")
+    expect_error(learn_network(data, families), "glmbn_missing_contrast")
   }
 })
 
@@ -86,7 +86,7 @@ test_that("search records the specific Gamma or Beta direction ruled out by a pe
     data <- data.frame(G = g, B = b)
     parent <- setdiff(names(f), child)
     expect_warning(dag <- learn_network(data, f), "Rejected")
-    diagnostics <- attr(dag, "mixedbn_diagnostics")
+    diagnostics <- attr(dag, "glmbn_diagnostics")
     expect_true(any(diagnostics$node == child & diagnostics$parents == parent &
                     grepl("perfect fit", diagnostics$reason)))
     expect_equal(bnlearn::amat(dag)[parent, child], 0)

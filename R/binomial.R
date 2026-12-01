@@ -88,14 +88,16 @@ fit_binomial <- function(formula, data, x, y, control, definition) {
   if (!isTRUE(model$converged) || isTRUE(model$boundary))
     local_error("Binomial GLM failed to converge to an interior optimum.")
   check_information(crossprod(z * sqrt(model$weights[informative])), control)
-  model$mixedbn_size <- size
+  model$glmbn_size <- model$mixedbn_size <- size
   model
 }
+
+fitted_trial_size <- function(model) model$glmbn_size %||% model$mixedbn_size
 
 binomial_distribution <- function(model, newdata) {
   probability <- if (!is.null(newdata) && nrow(newdata) == 0L) numeric() else
     stats::predict(model, newdata, type = "response")
-  size <- model$mixedbn_size
+  size <- fitted_trial_size(model)
   counts <- if (is.null(newdata)) model$prior.weights else if (is.character(size))
     newdata[[size]] else rep(size, nrow(newdata))
   list(family = "binomial", size = counts, prob = probability,

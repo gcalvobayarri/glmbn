@@ -9,9 +9,9 @@ score_network(
   data,
   families,
   by_node = FALSE,
-  control = mixedbn_control(),
-  trials = attr(dag, "mixedbn_trials", exact = TRUE),
-  score = attr(dag, "mixedbn_score", exact = TRUE)
+  control = glmbn_control(),
+  trials = dag_attribute(dag, "trials"),
+  score = dag_attribute(dag, "score")
 )
 }
 \arguments{

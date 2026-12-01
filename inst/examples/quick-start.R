@@ -1,4 +1,4 @@
-library(mixedbn)
+library(glmbn)
 
 example <- simulate_experiment("F", n = 1000, seed = 42)
 families <- c(C = "categorical", G = "gaussian", P = "poisson",
@@ -6,7 +6,7 @@ families <- c(C = "categorical", G = "gaussian", P = "poisson",
 dag <- learn_network(example$data, families)
 bnlearn::arcs(dag)
 bnlearn::amat(dag)
-attr(dag, "mixedbn_diagnostics")
+attr(dag, "glmbn_diagnostics")
 
 fit <- fit_network(dag, example$data, families)
 print(fit)

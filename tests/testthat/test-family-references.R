@@ -1,6 +1,6 @@
 source(test_path("fixtures-gamma-beta.R"), local = TRUE)
 
-# Verify the fixed reference values independently of mixedbn's estimators.
+# Verify the fixed reference values independently of glmbn's estimators.
 test_that("Gamma reference values solve the mean and shape score equations", {
   data <- gamma_case$data
   for (model in c("root", "child")) {

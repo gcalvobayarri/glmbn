@@ -6,12 +6,12 @@
 \usage{
 plot_network(
   dag,
-  families = attr(dag, "mixedbn_families", exact = TRUE),
+  families = dag_attribute(dag, "families"),
   main = "Mixed Bayesian network"
 )
 }
 \arguments{
-\item{dag}{A \code{bn} DAG or \code{mixedbn_fit} object.}
+\item{dag}{A \code{bn} DAG or \code{glmbn_fit} object.}
 
 \item{families}{Optional named family vector for coloring nodes. By default
 a learned DAG or fitted network uses its stored families.}

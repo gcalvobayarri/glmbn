@@ -6,8 +6,10 @@
 #' @param information_tol Minimum reciprocal condition number of information.
 #' @param gradient_tol Maximum absolute per-observation score for gradient checks.
 #' @return A named list of validated controls.
+#' @details `mixedbn_control()` is the original name of `glmbn_control()`
+#' and remains available for scripts written for mixedbn.
 #' @export
-mixedbn_control <- function(maxit = 1000L, epsilon = 1e-10,
+glmbn_control <- function(maxit = 1000L, epsilon = 1e-10,
                             separation_tol = 1e-8, information_tol = 1e-12,
                             gradient_tol = 1e-5) {
   values <- list(maxit = maxit, epsilon = epsilon,
@@ -22,11 +24,15 @@ mixedbn_control <- function(maxit = 1000L, epsilon = 1e-10,
   values
 }
 
+#' @rdname glmbn_control
+#' @export
+mixedbn_control <- glmbn_control
+
 check_control <- function(control) {
   if (!is.list(control) || is.null(names(control)) || anyDuplicated(names(control)) ||
-      any(!names(control) %in% names(mixedbn_control())))
-    stop("control must be a named list of mixedbn_control settings.", call. = FALSE)
-  do.call(mixedbn_control, control)
+      any(!names(control) %in% names(glmbn_control())))
+    stop("control must be a named list of glmbn_control settings.", call. = FALSE)
+  do.call(glmbn_control, control)
 }
 
 #' Specify node families explicitly
@@ -84,7 +90,7 @@ check_dag <- function(dag, nodes) {
 local_error <- function(message, node = NULL, subclass = NULL) {
   prefix <- if (is.null(node)) "" else sprintf("Node '%s': ", node)
   stop(structure(list(message = paste0(prefix, message), call = NULL),
-                 class = c(subclass, "mixedbn_fit_error", "error", "condition")))
+                 class = c(subclass, "glmbn_fit_error", "mixedbn_fit_error", "error", "condition")))
 }
 
 local_formula <- function(node, parents, trial_size = NULL) {

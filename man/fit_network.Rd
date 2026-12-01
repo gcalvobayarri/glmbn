@@ -8,9 +8,9 @@ fit_network(
   dag,
   data,
   families,
-  control = mixedbn_control(),
-  trials = attr(dag, "mixedbn_trials", exact = TRUE),
-  score = attr(dag, "mixedbn_score", exact = TRUE)
+  control = glmbn_control(),
+  trials = dag_attribute(dag, "trials"),
+  score = dag_attribute(dag, "score")
 )
 }
 \arguments{
@@ -28,7 +28,7 @@ definitions saved by \code{\link[=learn_network]{learn_network()}}, if any.}
 \item{score}{Criterion for \code{scores} and \code{score}, as in \code{\link[=score_network]{score_network()}}.}
 }
 \value{
-A \code{mixedbn_fit} list with \code{dag}, \code{families}, \code{locals}, \code{scores},
+A \code{glmbn_fit} list with \code{dag}, \code{families}, \code{locals}, \code{scores},
 total \code{score}, \code{criterion}, \code{loglik}, \code{aic}, \code{bic}, \code{nobs}, and \code{trials}.
 Use \code{logLik()}, \code{AIC()}, or \code{BIC()} on the result for the corresponding
 conventional statistics regardless of the selected criterion.

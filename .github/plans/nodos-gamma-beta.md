@@ -1,6 +1,6 @@
-# Plan de desarrollo de nodos Gamma y Beta en mixedbn
+# Plan de desarrollo de nodos Gamma y Beta en glmbn
 
-**Estado al 1 de diciembre de 2026.** Desarrollo de Gamma y Beta y estudio de la fase 5 disponibles en la rama de pruebas basada en [mixedbn v0.4.0](https://github.com/gcalvobayarri/mixedbn/tree/v0.4.0).
+**Estado al 1 de diciembre de 2026.** La versión de desarrollo de `glmbn` incluye los nodos Gamma y Beta y el estudio de la fase 5. El punto de partida fue [mixedbn v0.4.0](https://github.com/gcalvobayarri/glmbn/tree/v0.4.0).
 
 ## Qué problema resolver primero
 
@@ -74,7 +74,7 @@ La copia de desarrollo ajusta los nodos Beta con R base. Las pruebas cubren la r
 
 **Resultado.** En dos conjuntos fijos de 320 observaciones, la búsqueda sin restricciones seleccionó Gamma → Beta y Beta → Gamma, respectivamente. En ambos grafos, la suma de las puntuaciones locales coincidió con la puntuación total para BIC, AIC y log-verosimilitud. Las pruebas también ejercitan un factor llamado `.`, el binomial con ensayos aportados por un nodo Poisson, las predicciones con cero filas, los rechazos por falta de estimabilidad y la propagación de errores de configuración. El gráfico del DAG aprendido recupera las familias guardadas por la búsqueda y muestra las presentes en la red. [Pruebas de integración](../../tests/testthat/test-gamma-beta-networks.R)
 
-Se repitieron las 63 búsquedas de A–G con los tamaños 200, 1.000 y 5.000, las semillas 11, 29 y 47, y dos reinicios. Para cada grafo se cotejó cada par ordenado de nodos con la versión publicada. Coincidieron las 738 celdas de las matrices aprendidas y de referencia. También se reprodujeron los 63 resúmenes y las nueve evaluaciones binomiales fuera de muestra con tolerancia numérica de 1e-10. [Matrices de referencia en v0.4.0](https://github.com/gcalvobayarri/mixedbn/blob/v0.4.0/results/adjacency.csv)
+Se repitieron las 63 búsquedas de A–G con los tamaños 200, 1.000 y 5.000, las semillas 11, 29 y 47, y dos reinicios. Para cada grafo se cotejó cada par ordenado de nodos con la versión publicada. Coincidieron las 738 celdas de las matrices aprendidas y de referencia. También se reprodujeron los 63 resúmenes y las nueve evaluaciones binomiales fuera de muestra con tolerancia numérica de 1e-10. [Matrices de referencia en v0.4.0](https://github.com/gcalvobayarri/glmbn/blob/v0.4.0/results/adjacency.csv)
 
 Las 541 comprobaciones de la suite, incluidas las 70 de integración de esta fase, pasaron en Windows con R 4.5.1 y R 4.6.0. El paquete fuente pasó `R CMD check --no-manual` con R 4.5.1.
 
@@ -90,4 +90,4 @@ En el grafo verdadero, medir por separado el error de los coeficientes y el de l
 
 Se ejecutaron los cuatro escenarios del [protocolo](../../results/gamma-beta/PROTOCOL.md), con 20 réplicas por tamaño y 240 búsquedas en total. En la red mixta se recuperó la estructura dirigida en 8, 19 y 20 réplicas a tamaños de 200, 1.000 y 5.000. Al variar la precisión Beta, con 1.000 observaciones hubo cinco inversiones del arco frente a cero bajo precisión constante. El [informe](../../results/gamma-beta/REPORT.md) recoge los intervalos, la estimación en el grafo verdadero, las predicciones fuera de muestra y los resultados por réplica. Los [ejemplos Gamma](../../inst/examples/gamma.R) y [Beta](../../inst/examples/beta.R) utilizan la interfaz pública.
 
-La siguiente decisión de desarrollo es valorar la binomial negativa con un caso de conteos sobredispersos y datos de prueba reservados. La rama de pruebas permite revisar los cambios antes de decidir una publicación.
+La siguiente decisión de desarrollo es valorar la binomial negativa con un caso de conteos sobredispersos y datos de prueba reservados.

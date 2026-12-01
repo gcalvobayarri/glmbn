@@ -42,7 +42,7 @@ test_that("installed Gamma and Beta examples return three valid distributions", 
   for (family in c("gamma", "beta")) {
     example <- new.env()
     invisible(capture.output(sys.source(system.file("examples", paste0(family, ".R"),
-                                                  package = "mixedbn", mustWork = TRUE), example)))
+                                                  package = "glmbn", mustWork = TRUE), example)))
     p <- example[[paste0(family, "_parameters")]]
     expect_length(p$mean, 3)
     expect_true(all(is.finite(p$mean) & p$mean > 0))

@@ -10,7 +10,7 @@ learn_network(
   start = NULL,
   whitelist = NULL,
   blacklist = NULL,
-  control = mixedbn_control(),
+  control = glmbn_control(),
   ...,
   trials = NULL,
   score = "bic"
@@ -38,9 +38,9 @@ Poisson trial source creates a required directed arc to its binomial node.}
 \code{"loglik"}, as in \code{\link[=fit_local]{fit_local()}}.}
 }
 \value{
-A \code{bn} DAG with \code{mixedbn_families}, \code{mixedbn_score}, and
-\code{mixedbn_diagnostics} attributes. Binomial trial definitions are saved in
-\code{mixedbn_trials} when supplied.
+A \code{bn} DAG with \code{glmbn_families}, \code{glmbn_score}, and
+\code{glmbn_diagnostics} attributes. Binomial trial definitions are saved in
+\code{glmbn_trials} when supplied.
 }
 \description{
 Learn a mixed Bayesian network with bnlearn hill climbing

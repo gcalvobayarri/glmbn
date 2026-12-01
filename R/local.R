@@ -8,12 +8,12 @@ score_criterion <- function(score) {
 #' @param parents Character vector of parent names; empty means intercept only.
 #' @param data Complete data frame.
 #' @param families Explicit named family vector; see [node_families()].
-#' @param control A list from [mixedbn_control()].
+#' @param control A list from [glmbn_control()].
 #' @param trials Trial counts for binomial nodes, as in [node_families()]. A
 #'   Poisson trial source must appear in `parents` for its binomial response.
 #' @param score Scoring criterion: `"bic"` (default), `"aic"`, or `"loglik"`.
 #'   The corresponding scores are `-BIC/2`, `-AIC/2`, and full log-likelihood.
-#' @return A `mixedbn_local` list with `model`, `node`, `parents`, `family`,
+#' @return A `glmbn_local` list with `model`, `node`, `parents`, `family`,
 #'   `loglik`, `npar`, `nobs`, `criterion`, `score` (higher is better), and
 #'   conventional `aic` and `bic` (lower is better).
 #' @details Fits use all rows and the full log-likelihood, including constants.
@@ -22,7 +22,7 @@ score_criterion <- function(score) {
 #'   Degrees of freedom are design columns for Poisson/binomial/binary logistic, design
 #'   columns plus one parameter for Gaussian variance, Gamma shape or Beta precision,
 #'   and design columns times K-1 for
-#'   K-class multinomial logistic. Invalid fits raise `mixedbn_fit_error`.
+#'   K-class multinomial logistic. Invalid fits raise `glmbn_fit_error`.
 #' @export
 #' @examples
 #' set.seed(7)
@@ -30,7 +30,7 @@ score_criterion <- function(score) {
 #' d$y <- rpois(100, exp(0.3 + 0.4 * d$x))
 #' fit_local("y", "x", d, c(x = "gaussian", y = "poisson"))$score
 fit_local <- function(node, parents = character(), data, families,
-                      control = mixedbn_control(), trials = NULL, score = "bic") {
+                      control = glmbn_control(), trials = NULL, score = "bic") {
   criterion <- score_criterion(score)
   families <- node_families(families, data, trials)
   control <- check_control(control)
@@ -46,7 +46,7 @@ fit_local <- function(node, parents = character(), data, families,
   if (!is.null(definition) && is.character(definition$size)) {
     if (!definition$size %in% parents)
       local_error(sprintf("Poisson trial source '%s' must be a parent.", definition$size),
-                  node, subclass = "mixedbn_trial_arc_error")
+                  node, subclass = c("glmbn_trial_arc_error", "mixedbn_trial_arc_error"))
     if (!definition$predictor) predictors <- setdiff(parents, definition$size)
   }
   formula <- local_formula(node, predictors, definition$size)
@@ -75,8 +75,8 @@ fit_local <- function(node, parents = character(), data, families,
                    model = model, loglik = loglik, npar = npar, nobs = nobs,
                    criterion = criterion, score = value,
                    aic = -2 * aic_score, bic = -2 * bic_score),
-              class = "mixedbn_local")
-  }, mixedbn_fit_error = function(e) {
+              class = c("glmbn_local", "mixedbn_local"))
+  }, glmbn_fit_error = function(e) {
     e$message <- sprintf("Node '%s': %s", node, conditionMessage(e))
     stop(e)
   })
@@ -98,18 +98,18 @@ local_score <- function(node, parents, data, args) {
     stop("args must include an explicit families vector.", call. = FALSE)
   failure <- if (is.null(args$failure)) "error" else
     match.arg(args$failure, c("error", "reject"))
-  control <- if (is.null(args$control)) mixedbn_control() else args$control
+  control <- if (is.null(args$control)) glmbn_control() else args$control
   criterion <- score_criterion(args$score)
   # Invalid inputs are programming errors, never rejected statistical models.
   families <- node_families(args$families, data, args$trials)
   control <- check_control(control)
   tryCatch(fit_local(node, parents, data, families, control, trials = args$trials,
                      score = criterion)$score,
-           mixedbn_fit_error = function(e) {
+           glmbn_fit_error = function(e) {
     if (failure == "error") stop(e)
     if (is.environment(args$diagnostics)) {
       # hc can evaluate parent sets that its whitelist prevents it from selecting.
-      if (inherits(e, "mixedbn_trial_arc_error")) return(-Inf)
+      if (inherits(e, "glmbn_trial_arc_error")) return(-Inf)
       key <- paste(c(match(node, names(data)), sort(match(parents, names(data)))),
                    collapse = ":")
       args$diagnostics[[key]] <- list(node = node, parents = paste(sort(parents), collapse = ", "),

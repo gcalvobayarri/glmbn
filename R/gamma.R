@@ -73,13 +73,13 @@ fit_gamma <- function(formula, data, x, y, control) {
   if (any(!is.finite(scale) | scale <= 0)) local_error("Invalid fitted Gamma scale.")
   ll <- sum(stats::dgamma(y, shape, scale = scale, log = TRUE))
   model$family$variance <- stats::Gamma()$variance
-  model$mixedbn_shape <- shape
+  model$glmbn_shape <- model$mixedbn_shape <- shape
   model$aic <- 2 * (ncol(x) + 1L - ll)
   model
 }
 
 gamma_distribution <- function(model, newdata) {
   mu <- exp(stats::predict(model, newdata, type = "link"))
-  list(family = "gamma", mean = mu, shape = model$mixedbn_shape,
-       scale = mu / model$mixedbn_shape)
+  shape <- model$glmbn_shape %||% model$mixedbn_shape
+  list(family = "gamma", mean = mu, shape = shape, scale = mu / shape)
 }

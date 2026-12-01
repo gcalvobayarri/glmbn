@@ -7,7 +7,7 @@
 conditional_parameters(object, node, newdata = NULL)
 }
 \arguments{
-\item{object}{A \code{mixedbn_fit} object.}
+\item{object}{A \code{glmbn_fit} object.}
 
 \item{node}{Response node name.}
 

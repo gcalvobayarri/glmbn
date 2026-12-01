@@ -7,6 +7,9 @@ Rplots.pdf
 mixedbn.Rcheck/
 mixedbn_*.tar.gz
 mixedbn_*.zip
+glmbn.Rcheck/
+glmbn_*.tar.gz
+glmbn_*.zip
 /dudas.txt
 /results/experiments.rds
 /results/*.log

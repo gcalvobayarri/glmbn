@@ -1,5 +1,5 @@
-# Run with the development version of mixedbn and betareg installed.
-library(mixedbn)
+# Run with the development version of glmbn and betareg installed.
+library(glmbn)
 
 set.seed(73)
 families <- c(X = "gaussian", G = "categorical", Y = "beta")

@@ -8,7 +8,7 @@ run_experiments(
   sizes = c(200L, 1000L, 5000L),
   seeds = c(11L, 29L, 47L),
   restart = 0L,
-  control = mixedbn_control(),
+  control = glmbn_control(),
   test_n = 1000L,
   experiments = LETTERS[1:7]
 )

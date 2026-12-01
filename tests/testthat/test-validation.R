@@ -19,8 +19,8 @@ test_that("families are explicit and input support is enforced", {
   # Integer-valued numbers are still Gaussian when explicitly declared so.
   expect_equal(node_families(c(P = "gaussian", G = "gaussian", C = "categorical"), d)[[1]],
                "gaussian")
-  expect_error(mixedbn_control(maxit = 1.5), "integer")
-  expect_error(mixedbn_control(epsilon = 0), "positive")
+  expect_error(glmbn_control(maxit = 1.5), "integer")
+  expect_error(glmbn_control(epsilon = 0), "positive")
 })
 
 test_that("invalid parent and graph specifications fail clearly", {

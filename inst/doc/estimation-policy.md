@@ -122,7 +122,7 @@ Poisson/logistic observed information is checked on a column-scaled design;
 the multinomial Hessian returned by nnet is checked directly. Extremely scaled
 multinomial predictors may therefore require user rescaling.
 
-Defaults are documented in `mixedbn_control()`: 1,000 iterations, GLM tolerance
+Defaults are documented in `glmbn_control()`: 1,000 iterations, GLM tolerance
 1e-10, LP improvement tolerance 1e-8, information reciprocal-condition threshold
 1e-12, and maximum per-observation multinomial gradient 1e-5. These are numerical
 thresholds, not exact symbolic proofs; near-boundary models and extreme scaling

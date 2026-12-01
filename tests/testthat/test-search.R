@@ -33,7 +33,7 @@ test_that("hc permits simultaneous numeric and categorical parents", {
   dag <- learn_network(ex$data, ex$families, whitelist = bnlearn::arcs(ex$dag))
   expect_true(all(c("C", "G") %in% bnlearn::parents(dag, "P")))
   expect_true(all(c("G", "P") %in% bnlearn::parents(dag, "B")))
-  expect_s3_class(fit_network(dag, ex$data, ex$families), "mixedbn_fit")
+  expect_s3_class(fit_network(dag, ex$data, ex$families), "glmbn_fit")
 })
 
 test_that("reversed edges are reported as missing plus additional arcs", {

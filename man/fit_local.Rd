@@ -9,7 +9,7 @@ fit_local(
   parents = character(),
   data,
   families,
-  control = mixedbn_control(),
+  control = glmbn_control(),
   trials = NULL,
   score = "bic"
 )
@@ -23,7 +23,7 @@ fit_local(
 
 \item{families}{Explicit named family vector; see \code{\link[=node_families]{node_families()}}.}
 
-\item{control}{A list from \code{\link[=mixedbn_control]{mixedbn_control()}}.}
+\item{control}{A list from \code{\link[=glmbn_control]{glmbn_control()}}.}
 
 \item{trials}{Trial counts for binomial nodes, as in \code{\link[=node_families]{node_families()}}. A
 Poisson trial source must appear in \code{parents} for its binomial response.}
@@ -32,7 +32,7 @@ Poisson trial source must appear in \code{parents} for its binomial response.}
 The corresponding scores are \code{-BIC/2}, \code{-AIC/2}, and full log-likelihood.}
 }
 \value{
-A \code{mixedbn_local} list with \code{model}, \code{node}, \code{parents}, \code{family},
+A \code{glmbn_local} list with \code{model}, \code{node}, \code{parents}, \code{family},
 \code{loglik}, \code{npar}, \code{nobs}, \code{criterion}, \code{score} (higher is better), and
 conventional \code{aic} and \code{bic} (lower is better).
 }
@@ -46,7 +46,7 @@ zero log-likelihood and no information about the regression coefficients.
 Degrees of freedom are design columns for Poisson/binomial/binary logistic, design
 columns plus one parameter for Gaussian variance, Gamma shape or Beta precision,
 and design columns times K-1 for
-K-class multinomial logistic. Invalid fits raise \code{mixedbn_fit_error}.
+K-class multinomial logistic. Invalid fits raise \code{glmbn_fit_error}.
 }
 \examples{
 set.seed(7)

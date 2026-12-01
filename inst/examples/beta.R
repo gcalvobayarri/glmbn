@@ -1,5 +1,5 @@
 # A continuous fraction strictly between zero and one.
-library(mixedbn)
+library(glmbn)
 sample_beta <- simulate_experiment("I", n = 500, seed = 11)
 beta_fit <- fit_network(sample_beta$dag, sample_beta$data, sample_beta$families)
 beta_parameters <- conditional_parameters(beta_fit, "B", data.frame(X = c(-1, 0, 1)))

@@ -1,3 +1,19 @@
+# Keep the documented mixedbn attributes readable by existing scripts and
+# accept DAGs serialized before the package rename.
+with_dag_attributes <- function(dag, ...) {
+  fields <- list(...)
+  for (key in names(fields)) {
+    attr(dag, paste0("glmbn_", key)) <- fields[[key]]
+    attr(dag, paste0("mixedbn_", key)) <- fields[[key]]
+  }
+  dag
+}
+
+dag_attribute <- function(dag, key) {
+  attr(dag, paste0("glmbn_", key), exact = TRUE) %||%
+    attr(dag, paste0("mixedbn_", key), exact = TRUE)
+}
+
 #' Learn a mixed Bayesian network with bnlearn hill climbing
 #'
 #' @param data Complete data frame.
@@ -12,9 +28,9 @@
 #'   `"loglik"`, as in [fit_local()].
 #' @param ... Further `bnlearn::hc()` search settings, e.g. `restart`, `maxp`,
 #'   `max.iter`, or `optimized`. Do not supply `fun` or `args`.
-#' @return A `bn` DAG with `mixedbn_families`, `mixedbn_score`, and
-#'   `mixedbn_diagnostics` attributes. Binomial trial definitions are saved in
-#'   `mixedbn_trials` when supplied.
+#' @return A `bn` DAG with `glmbn_families`, `glmbn_score`, and
+#'   `glmbn_diagnostics` attributes. Binomial trial definitions are saved in
+#'   `glmbn_trials` when supplied.
 #' @details Other arcs are unrestricted by node family. The effective initial
 #'   graph must have finite local scores. Unscorable candidate parent sets receive
 #'   `-Inf`; a summary warning and diagnostics make these failures visible.
@@ -24,7 +40,7 @@
 #' dag <- learn_network(ex$data, ex$families)
 #' bnlearn::arcs(dag)
 learn_network <- function(data, families, start = NULL, whitelist = NULL,
-                          blacklist = NULL, control = mixedbn_control(), ...,
+                          blacklist = NULL, control = glmbn_control(), ...,
                           trials = NULL, score = "bic") {
   criterion <- score_criterion(score)
   families <- node_families(families, data, trials)
@@ -78,15 +94,12 @@ learn_network <- function(data, families, start = NULL, whitelist = NULL,
                                             reason = character()) else
     do.call(rbind, lapply(records, as.data.frame, stringsAsFactors = FALSE))
   rownames(table) <- NULL
-  attr(dag, "mixedbn_families") <- families
-  attr(dag, "mixedbn_trials") <- trials
-  attr(dag, "mixedbn_score") <- criterion
-  attr(dag, "mixedbn_diagnostics") <- table
   if (nrow(table)) warning(sprintf(
     paste("Rejected %d unscorable parent sets. A rejection can rule out an arc direction.",
-          "Inspect attr(dag, 'mixedbn_diagnostics')."),
+          "Inspect attr(dag, 'glmbn_diagnostics')."),
     nrow(table)), call. = FALSE)
-  dag
+  with_dag_attributes(dag, families = families, trials = trials, score = criterion,
+                      diagnostics = table)
 }
 
 #' Score a directed network
@@ -103,9 +116,9 @@ learn_network <- function(data, families, start = NULL, whitelist = NULL,
 #' @return Numeric score(s) on the scale where higher is better.
 #' @export
 score_network <- function(dag, data, families, by_node = FALSE,
-                          control = mixedbn_control(),
-                          trials = attr(dag, "mixedbn_trials", exact = TRUE),
-                          score = attr(dag, "mixedbn_score", exact = TRUE)) {
+                          control = glmbn_control(),
+                          trials = dag_attribute(dag, "trials"),
+                          score = dag_attribute(dag, "score")) {
   criterion <- score_criterion(score)
   families <- node_families(families, data, trials)
   check_dag(dag, names(data))
@@ -125,7 +138,7 @@ score_network <- function(dag, data, families, by_node = FALSE,
 #' @param trials Trial counts as in [node_families()]. Defaults to the trial
 #'   definitions saved by [learn_network()], if any.
 #' @param score Criterion for `scores` and `score`, as in [score_network()].
-#' @return A `mixedbn_fit` list with `dag`, `families`, `locals`, `scores`,
+#' @return A `glmbn_fit` list with `dag`, `families`, `locals`, `scores`,
 #'   total `score`, `criterion`, `loglik`, `aic`, `bic`, `nobs`, and `trials`.
 #'   Use `logLik()`, `AIC()`, or `BIC()` on the result for the corresponding
 #'   conventional statistics regardless of the selected criterion.
@@ -135,9 +148,9 @@ score_network <- function(dag, data, families, by_node = FALSE,
 #' fit <- fit_network(ex$dag, ex$data, ex$families)
 #' coef(fit)
 #' conditional_parameters(fit, "G", data.frame(P = c(0, 1, 2)))
-fit_network <- function(dag, data, families, control = mixedbn_control(),
-                        trials = attr(dag, "mixedbn_trials", exact = TRUE),
-                        score = attr(dag, "mixedbn_score", exact = TRUE)) {
+fit_network <- function(dag, data, families, control = glmbn_control(),
+                        trials = dag_attribute(dag, "trials"),
+                        score = dag_attribute(dag, "score")) {
   criterion <- score_criterion(score)
   families <- node_families(families, data, trials)
   check_dag(dag, names(data))
@@ -150,12 +163,12 @@ fit_network <- function(dag, data, families, control = mixedbn_control(),
                  loglik = sum(vapply(locals, `[[`, numeric(1), "loglik")),
                  aic = sum(vapply(locals, `[[`, numeric(1), "aic")),
                  bic = sum(vapply(locals, `[[`, numeric(1), "bic")), trials = trials),
-            class = "mixedbn_fit")
+            class = c("glmbn_fit", "mixedbn_fit"))
 }
 
 #' Inspect a fitted conditional distribution
 #'
-#' @param object A `mixedbn_fit` object.
+#' @param object A `glmbn_fit` object.
 #' @param node Response node name.
 #' @param newdata Optional data frame of parent values; omitted means training rows.
 #'   For a root node supply any data frame with the desired number of rows.
@@ -173,9 +186,9 @@ fit_network <- function(dag, data, families, control = mixedbn_control(),
 #'   node, parameter and positions of the affected rows.
 #' @export
 conditional_parameters <- function(object, node, newdata = NULL) {
-  if (!inherits(object, "mixedbn_fit") || !is.character(node) || length(node) != 1L ||
+  if (!inherits(object, c("glmbn_fit", "mixedbn_fit")) || !is.character(node) || length(node) != 1L ||
       is.na(node) || !node %in% names(object$locals))
-    stop("Supply a mixedbn_fit object and one valid node name.", call. = FALSE)
+    stop("Supply a glmbn_fit object and one valid node name.", call. = FALSE)
   local <- object$locals[[node]]
   if ("." %in% local$parents) {
     predictors <- all.vars(stats::delete.response(stats::terms(local$model)))
@@ -196,7 +209,7 @@ conditional_parameters <- function(object, node, newdata = NULL) {
       } else if (!family_specs()[[family]]$validate(x)) {
         stop("Numeric parent values are outside the declared family support.", call. = FALSE)
       } else if (family == "binomial") {
-        size <- object$locals[[parent]]$model$mixedbn_size
+        size <- fitted_trial_size(object$locals[[parent]]$model)
         if (is.character(size)) size <- newdata[[size]]
         if (!is.null(size)) check_success_counts(parent, x, size)
       }
@@ -224,19 +237,19 @@ conditional_parameters <- function(object, node, newdata = NULL) {
 }
 
 #' @export
-coef.mixedbn_fit <- function(object, ...) {
+coef.glmbn_fit <- function(object, ...) {
   lapply(object$locals, function(local) stats::coef(local$model))
 }
 
 #' @export
-logLik.mixedbn_fit <- function(object, ...) {
+logLik.glmbn_fit <- function(object, ...) {
   structure(sum(vapply(object$locals, `[[`, numeric(1), "loglik")),
             df = sum(vapply(object$locals, `[[`, numeric(1), "npar")),
             nobs = object$nobs, class = "logLik")
 }
 
 #' @export
-print.mixedbn_fit <- function(x, ...) {
+print.glmbn_fit <- function(x, ...) {
   cat(sprintf("Mixed Bayesian network: %d nodes, %d arcs, %d observations\n",
               length(x$locals), nrow(bnlearn::arcs(x$dag)), x$nobs))
   criterion <- score_criterion(x$criterion)
@@ -278,15 +291,15 @@ compare_networks <- function(truth, learned) {
 
 #' Plot a mixed network using base graphics
 #'
-#' @param dag A `bn` DAG or `mixedbn_fit` object.
+#' @param dag A `bn` DAG or `glmbn_fit` object.
 #' @param families Optional named family vector for coloring nodes. By default
 #'   a learned DAG or fitted network uses its stored families.
 #' @param main Plot title.
 #' @return Invisibly, a matrix of plotting coordinates.
 #' @export
-plot_network <- function(dag, families = attr(dag, "mixedbn_families", exact = TRUE),
+plot_network <- function(dag, families = dag_attribute(dag, "families"),
                          main = "Mixed Bayesian network") {
-  if (inherits(dag, "mixedbn_fit")) {
+  if (inherits(dag, c("glmbn_fit", "mixedbn_fit"))) {
     if (is.null(families)) families <- dag$families
     dag <- dag$dag
   }
@@ -316,4 +329,14 @@ plot_network <- function(dag, families = attr(dag, "mixedbn_families", exact = T
 }
 
 #' @export
-plot.mixedbn_fit <- function(x, ...) plot_network(x, ...)
+plot.glmbn_fit <- function(x, ...) plot_network(x, ...)
+
+# S3 dispatch on saved objects uses the class name stored in the RDS file.
+#' @export
+coef.mixedbn_fit <- coef.glmbn_fit
+#' @export
+logLik.mixedbn_fit <- logLik.glmbn_fit
+#' @export
+print.mixedbn_fit <- print.glmbn_fit
+#' @export
+plot.mixedbn_fit <- plot.glmbn_fit

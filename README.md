@@ -1,4 +1,4 @@
-# mixedbn
+# glmbn
 
 In the football example, **shots set the number of trials for goals**. A Poisson
 node supplies the shots and a binomial node counts the goals. Three shots allow
@@ -6,35 +6,41 @@ zero to three goals, and zero shots imply zero goals. Shots can also have a
 separate effect on the probability of scoring per shot.
 [Football example](inst/examples/futbol.R)
 
-`mixedbn` learns additive Bayesian networks in R with Poisson, grouped binomial,
+`glmbn` learns additive Bayesian networks in R with Poisson, grouped binomial,
 Gaussian and categorical nodes. The development version also supports Gamma and
 Beta responses. It uses `bnlearn::hc()` with decomposable BIC,
 AIC or log-likelihood scores. Any estimable combination of parent families can
 enter the additive model, subject to acyclicity, user constraints and trial arcs.
 
-## Install and try mixedbn
+## Install and try glmbn
 
-With R 4.4 or later and `remotes` installed, this command installs version 0.4.0.
+With R 4.4 or later and `remotes` installed, install the current version from GitHub.
 To install `remotes` for the first time, run `install.packages("remotes")`.
 
 ```r
-remotes::install_github("gcalvobayarri/mixedbn@v0.4.0", upgrade = "never")
-library(mixedbn)
+remotes::install_github("gcalvobayarri/glmbn", upgrade = "never")
+library(glmbn)
 
 # Fit the bundled football example and print four match scenarios
-source(system.file("examples", "futbol.R", package = "mixedbn", mustWork = TRUE))
+source(system.file("examples", "futbol.R", package = "glmbn", mustWork = TRUE))
 ```
 
 The installer reads the runtime dependencies from `DESCRIPTION`, including
 `bnlearn`, `nnet` and `lpSolve`. The football example prints the learned arcs,
 the fitted coefficients and the expected goals and assists for each scenario.
-For an example covering all seven simulation experiments, run the installed
+For an example covering the seven historical scenarios A through G, run the installed
 `examples/quick-start.R` script in the same way.
+
+The package was named `mixedbn` through [release v0.4.0](https://github.com/gcalvobayarri/glmbn/releases/tag/v0.4.0).
+When updating a script, use `library(glmbn)` or replace `mixedbn::` with
+`glmbn::`. Previously saved networks and fits from that release can be used
+with `glmbn`. The control constructor is now `glmbn_control()`, with
+`mixedbn_control()` retained as an alias.
 
 ## Use
 
 ```r
-library(mixedbn)
+library(glmbn)
 
 ex <- simulate_experiment("F", n = 1000, seed = 42)
 families <- c(C = "categorical", G = "gaussian", P = "poisson",
@@ -44,7 +50,7 @@ node_families(families, ex$data)   # validate declarations and observed support
 dag <- learn_network(ex$data, families)  # returns an ordinary bn object
 bnlearn::arcs(dag)
 bnlearn::amat(dag)
-attr(dag, "mixedbn_diagnostics")
+attr(dag, "glmbn_diagnostics")
 
 fit <- fit_network(dag, ex$data, families)
 fit$dag                         # the learned bn structure
@@ -123,8 +129,8 @@ the same fraction but different binomial likelihoods.
 Run the installed development examples in R:
 
 ```r
-source(system.file("examples", "gamma.R", package = "mixedbn", mustWork = TRUE))
-source(system.file("examples", "beta.R", package = "mixedbn", mustWork = TRUE))
+source(system.file("examples", "gamma.R", package = "glmbn", mustWork = TRUE))
+source(system.file("examples", "beta.R", package = "glmbn", mustWork = TRUE))
 ```
 
 The [Gamma and Beta study](results/gamma-beta/REPORT.md) compares learned and
@@ -188,7 +194,7 @@ candidate graphs.
 The `abn` package also fits additive networks with mixed node families and
 supports maximum-likelihood estimation and information criteria. Here the
 grouped binomial trial count can come from a Poisson node in the graph.
-`mixedbn` implements this through a custom score for `bnlearn` and records
+`glmbn` implements this through a custom score for `bnlearn` and records
 which candidate fits fail its estimability checks. [abn model fitting](https://r-bayesian-networks.org/reference/fitAbn.html)
 and [abn score cache](https://r-bayesian-networks.org/reference/buildScoreCache.html).
 
@@ -219,14 +225,14 @@ checked against the installed bnlearn version by the package tests.
 
 See [the full policy](inst/doc/estimation-policy.md). In brief:
 
-- Direct fitting/scoring stops with a `mixedbn_fit_error` for rank deficiency,
+- Direct fitting/scoring stops with a `glmbn_fit_error` for rank deficiency,
   Gaussian zero-variance fits, Poisson boundary fits, complete/quasi-complete
   categorical separation, convergence failures, nonfinite estimates or unusable
   information matrices. Estimation warnings are failures rather than ignored.
 - Separation is checked by a bounded linear program, for binary and multinomial
   logistic models and for the zero-count recession directions of Poisson models.
 - Search assigns such candidates `-Inf`, emits an aggregate warning and records
-  every rejected local parent set in `attr(dag, "mixedbn_diagnostics")`. Invalid
+  every rejected local parent set in `attr(dag, "glmbn_diagnostics")`. Invalid
   data, invalid declarations and unexpected errors stop the search. The effective initial network and
   the returned network must have finite scores.
 - If separation excludes a categorical response given a numeric parent, the
