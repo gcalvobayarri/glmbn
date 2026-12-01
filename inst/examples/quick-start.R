@@ -16,7 +16,7 @@ fit$bic
 conditional_parameters(fit, "P", example$data[1:5, , drop = FALSE])
 plot(fit)
 
-# Full comparisons and true-DAG parameter estimates for all seven experiments:
+# Compare learned graphs and estimate parameters on the true DAGs for A through G.
 small_study <- run_experiments(sizes = c(200, 1000), seeds = 11)
 small_study$summary
 small_study$runs$F_1000_11$comparison

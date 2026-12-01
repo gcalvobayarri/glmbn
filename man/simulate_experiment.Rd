@@ -7,10 +7,11 @@
 simulate_experiment(experiment = LETTERS[1:11], n = 500L, seed = 1L)
 }
 \arguments{
-\item{experiment}{Letter A through G: Poisson chain; Gaussian to Poisson;
-categorical to Poisson; Poisson to Gaussian; Poisson to both binary and
-multinomial categorical; a six-node mixed network; or grouped binomial
-successes with a Poisson trial source and an independent noise node.
+\item{experiment}{One letter from A through K. A is a Poisson chain. B and C
+have Gaussian and categorical parents of a Poisson node, respectively.
+D has a Poisson parent of a Gaussian node. E has binary and multinomial
+categorical children of a Poisson node. F is a six-node mixed network.
+G has grouped binomial successes, a Poisson trial source and a noise node.
 H and I use a Gaussian parent of a Gamma and a Beta response respectively.
 J combines both responses with a shared cause and an independent node.
 K varies the Beta precision with its parent and keeps the mean model of I.}
@@ -21,7 +22,8 @@ K varies the Beta precision with its parent and keeps the mean model of I.}
 }
 \value{
 A list with \code{data}, true \code{dag}, \code{families}, \code{truth} (coefficients,
-levels and Gaussian standard deviations), topological \code{order}, and binomial
+levels, Gaussian standard deviations, Gamma shape and Beta precision
+parameters as applicable), topological \code{order}, and binomial
 \code{trials} when applicable. The true DAG also retains the trial definitions.
 }
 \description{

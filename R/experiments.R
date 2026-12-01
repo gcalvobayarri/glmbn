@@ -61,17 +61,19 @@ with_seed <- function(seed, code) {
 
 #' Simulate a reproducible mixed-network experiment
 #'
-#' @param experiment Letter A through G: Poisson chain; Gaussian to Poisson;
-#'   categorical to Poisson; Poisson to Gaussian; Poisson to both binary and
-#'   multinomial categorical; a six-node mixed network; or grouped binomial
-#'   successes with a Poisson trial source and an independent noise node.
+#' @param experiment One letter from A through K. A is a Poisson chain. B and C
+#'   have Gaussian and categorical parents of a Poisson node, respectively.
+#'   D has a Poisson parent of a Gaussian node. E has binary and multinomial
+#'   categorical children of a Poisson node. F is a six-node mixed network.
+#'   G has grouped binomial successes, a Poisson trial source and a noise node.
 #'   H and I use a Gaussian parent of a Gamma and a Beta response respectively.
 #'   J combines both responses with a shared cause and an independent node.
 #'   K varies the Beta precision with its parent and keeps the mean model of I.
 #' @param n Sample size, at least two.
 #' @param seed Nonnegative integer random seed. The caller's RNG state is restored.
 #' @return A list with `data`, true `dag`, `families`, `truth` (coefficients,
-#'   levels and Gaussian standard deviations), topological `order`, and binomial
+#'   levels, Gaussian standard deviations, Gamma shape and Beta precision
+#'   parameters as applicable), topological `order`, and binomial
 #'   `trials` when applicable. The true DAG also retains the trial definitions.
 #' @details Data are generated in topological order using treatment contrasts
 #'   for nominal factors, regardless of the caller's global contrast options.
@@ -212,7 +214,7 @@ evaluate_continuous_experiment <- function(fit, ex, test) {
 #' @param restart Number of bnlearn random restarts.
 #' @param control Numerical fitting controls.
 #' @param test_n Number of independent test rows per seed in experiments G through K.
-#' @param experiments Distinct scenario letters. Defaults to the historical A through G.
+#' @param experiments Distinct letters from A through K. The default runs A through G.
 #' @return A list with a `summary` data frame, full `runs` (including adjacency
 #'   matrices, correct/missing/additional arcs, true-DAG parameter comparisons,
 #'   learned fitted models and rejection diagnostics), `binomial_evaluation`
@@ -220,15 +222,17 @@ evaluate_continuous_experiment <- function(fit, ex, test) {
 #'   held-out comparison per Gamma or Beta response in H through K), and the settings.
 #' @details Parameters are compared on the true DAG to separate estimation error
 #'   from structural mistakes. Models fitted on the learned DAG are also retained.
-#'   Search starts with the required trial arc in G and an empty graph in A--F.
+#'   Search starts with the required trial arc in G and an empty graph elsewhere.
 #'   Within a replicate, smaller samples are prefixes of the largest sample.
 #'   Simulation and fitting both use treatment contrasts to compare coefficients
 #'   in the same parameterization. The caller's contrast options are restored.
-#'   G reserves the last `test_n` independent rows after the largest training
-#'   sample for evaluation at every size. It reports required and optional
+#'   G through K reserve the last `test_n` independent rows after the largest
+#'   training sample for evaluation at every size. G reports required and optional
 #'   arcs separately. Binomial log loss is the mean negative log probability
 #'   of the observed success count, including zero-trial rows. The baseline
 #'   estimates a constant per-trial probability on the training data.
+#'   H through K compare the learned Gamma and Beta conditionals with
+#'   intercept-only fits using held-out log density and root mean squared error.
 #' @export
 run_experiments <- function(sizes = c(200L, 1000L, 5000L), seeds = c(11L, 29L, 47L),
                             restart = 0L, control = glmbn_control(), test_n = 1000L,

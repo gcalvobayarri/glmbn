@@ -180,8 +180,8 @@ fit_network <- function(dag, data, families, control = glmbn_control(),
 #'   and `mean` (the expected number of successes). Gamma returns a row-specific
 #'   `mean` and `scale` and one fitted `shape` for the node. Beta returns
 #'   row-specific `mean`, `shape1` and `shape2`, with one fitted `precision`.
-#' @details Gaussian dispersion is RSS/n, matching the likelihood, rather than
-#'   the degrees-of-freedom adjusted residual standard error from `summary.lm()`.
+#' @details For Gaussian nodes, `sd` is the maximum-likelihood residual
+#'   standard deviation, `sqrt(RSS/n)`.
 #'   If extrapolation produces a nonfinite parameter, the error identifies the
 #'   node, parameter and positions of the affected rows.
 #' @export

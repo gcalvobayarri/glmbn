@@ -1,35 +1,35 @@
 # glmbn
 
-In the football example, **shots set the number of trials for goals**. A Poisson
-node supplies the shots and a binomial node counts the goals. Three shots allow
-zero to three goals, and zero shots imply zero goals. Shots can also have a
-separate effect on the probability of scoring per shot.
-[Football example](inst/examples/futbol.R)
-
 `glmbn` learns additive Bayesian networks in R with Poisson, grouped binomial,
-Gaussian and categorical nodes. The development version also supports Gamma and
-Beta responses. It uses `bnlearn::hc()` with decomposable BIC,
-AIC or log-likelihood scores. Any estimable combination of parent families can
-enter the additive model, subject to acyclicity, user constraints and trial arcs.
+Gaussian, Gamma, Beta and categorical nodes. It uses `bnlearn::hc()` to learn
+the graph using BIC, AIC or log-likelihood.
+
+A Poisson parent can supply **the number of binomial trials in each row**.
+In the football example, three shots allow zero to three goals, and zero shots
+imply zero goals. Shots can also influence the probability of scoring per shot.
+[Football example](inst/examples/futbol.R)
 
 ## Install and try glmbn
 
-With R 4.4 or later and `remotes` installed, install the current version from GitHub.
-To install `remotes` for the first time, run `install.packages("remotes")`.
+Run this in R 4.4 or later to install the development version from GitHub's
+`main` branch and print the expected goals and assists for four match scenarios.
 
 ```r
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
 remotes::install_github("gcalvobayarri/glmbn", upgrade = "never")
 library(glmbn)
 
-# Fit the bundled football example and print four match scenarios
 source(system.file("examples", "futbol.R", package = "glmbn", mustWork = TRUE))
 ```
 
-The installer reads the runtime dependencies from `DESCRIPTION`, including
-`bnlearn`, `nnet` and `lpSolve`. The football example prints the learned arcs,
-the fitted coefficients and the expected goals and assists for each scenario.
-For an example covering the seven historical scenarios A through G, run the installed
-`examples/quick-start.R` script in the same way.
+R installs the required dependencies. Use `packageVersion("glmbn")` to check
+your installation and `?glmbn` to open the package overview. The same
+`source()` command also works with `"gamma.R"` for a positive measurement,
+`"beta.R"` for a continuous fraction, or `"quick-start.R"` for a mixed network.
+
+To reproduce the first tested `glmbn` revision with Gamma and Beta, use
+`remotes::install_github("gcalvobayarri/glmbn@89c7992a2e155d56a7ee63275636998d74971465", upgrade = "never")`.
+[Checks for that revision](https://github.com/gcalvobayarri/glmbn/actions/runs/46652195659)
 
 The package was named `mixedbn` through [release v0.4.0](https://github.com/gcalvobayarri/glmbn/releases/tag/v0.4.0).
 When updating a script, use `library(glmbn)` or replace `mixedbn::` with
@@ -126,7 +126,7 @@ If a fraction comes from successes out of a known number of trials, keep
 both counts and use a grouped binomial node. For example, 1/2 and 10/20 have
 the same fraction but different binomial likelihoods.
 
-Run the installed development examples in R:
+Run the installed Gamma and Beta examples in R.
 
 ```r
 source(system.file("examples", "gamma.R", package = "glmbn", mustWork = TRUE))
@@ -141,8 +141,8 @@ intercept-only predictions and includes a variable-precision sensitivity analysi
 | `poisson` | `glm(..., family = poisson(link = "log"))` | q |
 | `binomial` | `glm(cbind(successes, failures) ~ ..., family = binomial("logit"))` | q |
 | `gaussian` | `lm(...)`, one common conditional variance | q + 1 |
-| `gamma` (development version) | Log-linked mean and one common maximum-likelihood shape | q + 1 |
-| `beta` (development version) | Logit-linked mean and one common maximum-likelihood precision | q + 1 |
+| `gamma` | Log-linked mean and one common maximum-likelihood shape | q + 1 |
+| `beta` | Logit-linked mean and one common maximum-likelihood precision | q + 1 |
 | `categorical`, 2 levels | `glm(..., family = binomial(link = "logit"))` | q |
 | `categorical`, K > 2 levels | `nnet::multinom(..., decay = 0)` | (K - 1) q |
 
@@ -151,8 +151,8 @@ including the intercept. A factor with L levels contributes L-1 columns with
 standard full-rank contrasts. Fits respect R's contrast settings; the built-in
 simulations use treatment contrasts for reproducible true coefficients. The
 first response level is the multinomial reference; the second level is the
-binary logistic success. A root uses an intercept-only model. Gaussian reported
-dispersion is the MLE `sqrt(RSS/n)`, not the adjusted residual standard error.
+binary logistic success. A root uses an intercept-only model. The reported
+Gaussian standard deviation is the maximum-likelihood estimate `sqrt(RSS/n)`.
 
 For every local model, let `ll` be the full maximized log-likelihood,
 `d` the number of free parameters, and `n` the number of data rows.
@@ -262,14 +262,17 @@ source("scripts/bootstrap.R")
 source("scripts/check.R")
 ```
 
-GitHub Actions runs `R CMD check` on Windows, macOS and Linux on pushes and
-pull requests. The suite also runs both installed example scripts. The most
-recent local results are in the [validation report](results/VALIDATION.md).
+GitHub Actions runs `R CMD check` on Windows, macOS and Linux, including
+Linux with R 4.4. The tests execute all four installed example scripts.
+[Current checks on main](https://github.com/gcalvobayarri/glmbn/actions/workflows/R-CMD-check.yaml?query=branch%3Amain)
+· [Historical validation of mixedbn 0.4.0](results/VALIDATION.md)
 
-To reproduce the simulation study, run `source("scripts/run-experiments.R")`
-from the project root after bootstrap.
+After bootstrap, run `source("scripts/run-experiments.R")` from the project
+root to reproduce scenarios A through G. For the 240 Gamma and Beta searches
+in H through K, run `source("scripts/run-gamma-beta-study.R")`.
+[Gamma and Beta study protocol](results/gamma-beta/PROTOCOL.md)
 
-The full runner executes **63 searches** across seven experiments, three training
+The A–G runner executes **63 searches** across seven experiments, three training
 sizes (200, 1,000, 5,000) and three seeds (11, 29, 47), with two random restarts.
 Within a seed, smaller training samples are prefixes of the largest one.
 A–F start with an empty graph. G starts with its required trial arc. For a
@@ -317,6 +320,7 @@ identification. Three seeds provide reproducible checks, not a large benchmark.
 - `R/families.R`: family callbacks for support validation, fitting, parameter
   counting and conditional distributions; separation/information checks.
 - `R/binomial.R`: trial definitions, grouped binomial fitting and prediction.
+- `R/gamma.R` and `R/beta.R` fit the continuous response models and compute their conditional parameters.
 - `R/local.R`: common conditional-fitting and decomposable score callback.
 - `R/network.R`: bnlearn search, fitted model class, inspection, comparison, plot.
 - `R/validation.R`: family/data/graph validation and numerical controls.

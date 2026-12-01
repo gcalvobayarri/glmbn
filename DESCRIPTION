@@ -1,6 +1,6 @@
 Package: glmbn
 Type: Package
-Title: Mixed Bayesian Networks with Poisson and Binomial Nodes
+Title: Learning Additive Bayesian Networks with Mixed Node Families
 Version: 0.4.0.9000
 Authors@R: person("Gabriel", "Calvo", role = c("aut", "cre"),
     email = "gabriel.calvo@uv.es")

@@ -28,8 +28,8 @@ row-specific \code{mean}, \code{shape1} and \code{shape2}, with one fitted \code
 Inspect a fitted conditional distribution
 }
 \details{
-Gaussian dispersion is RSS/n, matching the likelihood, rather than
-the degrees-of-freedom adjusted residual standard error from \code{summary.lm()}.
+For Gaussian nodes, \code{sd} is the maximum-likelihood residual
+standard deviation, \code{sqrt(RSS/n)}.
 If extrapolation produces a nonfinite parameter, the error identifies the
 node, parameter and positions of the affected rows.
 }

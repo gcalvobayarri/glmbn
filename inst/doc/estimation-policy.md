@@ -12,9 +12,10 @@ joint distribution, independent of the direction of discrete/continuous arcs.
 
 ## Structural versus statistical admissibility
 
-No family-based arc restriction is applied. Unestimable parent sets are data
-dependent failures of the local likelihood problem. They are distinct from
-cycles, whitelists and blacklists. A finite initial DAG prevents invalid
+A binomial node with a Poisson trial source requires an arc from that source.
+Other parent families can enter the additive predictor subject to acyclicity
+and user constraints. Whether a local likelihood has an estimable fit also
+depends on the data. A finite initial DAG prevents invalid
 differences such as -Inf minus -Inf in ordinary search moves. The wrapper
 preflights the effective directed initial constraints and checks its final DAG.
 Random restarts are delegated to bnlearn; the final finite-score check still
@@ -124,7 +125,8 @@ multinomial predictors may therefore require user rescaling.
 
 Defaults are documented in `glmbn_control()`: 1,000 iterations, GLM tolerance
 1e-10, LP improvement tolerance 1e-8, information reciprocal-condition threshold
-1e-12, and maximum per-observation multinomial gradient 1e-5. These are numerical
+1e-12, and a per-observation score tolerance of 1e-5 for multinomial, Gamma
+and Beta fits. These are numerical
 thresholds, not exact symbolic proofs; near-boundary models and extreme scaling
 can require investigation. LP solver errors are failures, never evidence of
 overlap. The dense LP can be expensive for large samples/classes/parent sets.

@@ -24,7 +24,7 @@ run_experiments(
 
 \item{test_n}{Number of independent test rows per seed in experiments G through K.}
 
-\item{experiments}{Distinct scenario letters. Defaults to the historical A through G.}
+\item{experiments}{Distinct letters from A through K. The default runs A through G.}
 }
 \value{
 A list with a \code{summary} data frame, full \code{runs} (including adjacency
@@ -39,13 +39,15 @@ Run structure-learning experiments
 \details{
 Parameters are compared on the true DAG to separate estimation error
 from structural mistakes. Models fitted on the learned DAG are also retained.
-Search starts with the required trial arc in G and an empty graph in A--F.
+Search starts with the required trial arc in G and an empty graph elsewhere.
 Within a replicate, smaller samples are prefixes of the largest sample.
 Simulation and fitting both use treatment contrasts to compare coefficients
 in the same parameterization. The caller's contrast options are restored.
-G reserves the last \code{test_n} independent rows after the largest training
-sample for evaluation at every size. It reports required and optional
+G through K reserve the last \code{test_n} independent rows after the largest
+training sample for evaluation at every size. G reports required and optional
 arcs separately. Binomial log loss is the mean negative log probability
 of the observed success count, including zero-trial rows. The baseline
 estimates a constant per-trial probability on the training data.
+H through K compare the learned Gamma and Beta conditionals with
+intercept-only fits using held-out log density and root mean squared error.
 }
