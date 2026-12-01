@@ -4,12 +4,17 @@
 \alias{plot_network}
 \title{Plot a mixed network using base graphics}
 \usage{
-plot_network(dag, families = NULL, main = "Mixed Bayesian network")
+plot_network(
+  dag,
+  families = attr(dag, "mixedbn_families", exact = TRUE),
+  main = "Mixed Bayesian network"
+)
 }
 \arguments{
 \item{dag}{A \code{bn} DAG or \code{mixedbn_fit} object.}
 
-\item{families}{Optional named family vector for coloring nodes.}
+\item{families}{Optional named family vector for coloring nodes. By default
+a learned DAG or fitted network uses its stored families.}
 
 \item{main}{Plot title.}
 }

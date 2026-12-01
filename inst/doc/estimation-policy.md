@@ -41,6 +41,30 @@ variance approaches zero and are not regular BIC candidates. Constant Gaussian
 responses are also rejected. A residual sum of squares at machine precision
 relative to centered total variation is treated as an exact fit.
 
+## Gamma shape
+
+Gamma responses are finite and strictly positive. The mean has a log link and
+the shape is constant across the rows of each node. The mean fit uses a GLM
+in rescaled response units. The shape maximizes the profile likelihood given
+those means. The reported log-likelihood sums the Gamma log densities in the
+original units. With q mean coefficients, all three criteria count q + 1
+parameters. A perfect fit on the log scale allows the shape to diverge.
+The fit rejects residuals indistinguishable from zero at machine precision.
+Predictions report affected rows when the mean or scale overflows or rounds
+to zero.
+
+## Beta precision
+
+A Beta response takes values strictly inside (0, 1). The additive predictor
+uses a logit link for the mean. Each node has one positive precision shared
+by all rows. The optimizer fits mean coefficients and log precision jointly
+using the full Beta log density, with q + 1 parameters for q design columns.
+If the observed logits lie in the design column space to machine precision,
+precision can diverge and the candidate is rejected. The fit checks the
+per-row average score and the conditioning and positive definiteness of the
+observed information. Prediction identifies rows where the computed mean
+rounds to either endpoint or a shape falls outside its numerical support.
+
 ## Categorical recession directions
 
 Let x_i include the intercept and fix the first class coefficient vector at zero.

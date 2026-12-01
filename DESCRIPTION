@@ -1,11 +1,11 @@
 Package: mixedbn
 Type: Package
 Title: Mixed Bayesian Networks with Poisson and Binomial Nodes
-Version: 0.4.0
+Version: 0.4.0.9000
 Authors@R: person("Gabriel", "Calvo", role = c("aut", "cre"),
     email = "gabriel.calvo@uv.es")
 Description: Learns additive mixed Bayesian networks with explicitly specified
-    Poisson, binomial, Gaussian and categorical node families. Binomial trial
+    Poisson, binomial, Gaussian, Gamma, Beta and categorical node families. Binomial trial
     counts can be fixed or supplied by a Poisson parent. Uses decomposable BIC,
     AIC or full log-likelihood scores with the hill-climbing algorithm in
     'bnlearn'. Stores conditional models separately and checks identifiability,

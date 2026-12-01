@@ -20,7 +20,8 @@ score_criterion <- function(score) {
 #'   Zero-trial binomial rows count towards the BIC sample size, but contribute
 #'   zero log-likelihood and no information about the regression coefficients.
 #'   Degrees of freedom are design columns for Poisson/binomial/binary logistic, design
-#'   columns plus one variance for Gaussian, and design columns times K-1 for
+#'   columns plus one parameter for Gaussian variance, Gamma shape or Beta precision,
+#'   and design columns times K-1 for
 #'   K-class multinomial logistic. Invalid fits raise `mixedbn_fit_error`.
 #' @export
 #' @examples

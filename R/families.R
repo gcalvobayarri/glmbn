@@ -8,6 +8,16 @@ family_specs <- function() {
       fit = fit_poisson, parameters = function(q, y) q,
       distribution = function(model, newdata) list(
         family = "poisson", lambda = stats::predict(model, newdata, type = "response"))),
+    beta = list(
+      validate = function(x) is.numeric(x) && is.null(dim(x)) && all(is.finite(x) & x > 0 & x < 1),
+      support = "finite numeric values strictly between zero and one required",
+      fit = fit_beta, parameters = function(q, y) q + 1L,
+      distribution = beta_distribution),
+    gamma = list(
+      validate = function(x) is.numeric(x) && is.null(dim(x)) && all(is.finite(x) & x > 0),
+      support = "finite, strictly positive numeric values required",
+      fit = fit_gamma, parameters = function(q, y) q + 1L,
+      distribution = gamma_distribution),
     gaussian = list(
       validate = function(x) is.numeric(x) && is.null(dim(x)) && all(is.finite(x)),
       support = "finite numeric values required",

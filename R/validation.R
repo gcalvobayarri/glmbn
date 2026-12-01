@@ -1,10 +1,10 @@
 #' Numerical controls for conditional fits
 #'
-#' @param maxit Maximum GLM and multinomial iterations.
+#' @param maxit Maximum iterations for the GLM, multinomial or Beta optimizer.
 #' @param epsilon GLM convergence tolerance.
 #' @param separation_tol Tolerance for a positive recession-direction LP optimum.
 #' @param information_tol Minimum reciprocal condition number of information.
-#' @param gradient_tol Maximum absolute multinomial score divided by sample size.
+#' @param gradient_tol Maximum absolute per-observation score for gradient checks.
 #' @return A named list of validated controls.
 #' @export
 mixedbn_control <- function(maxit = 1000L, epsilon = 1e-10,
@@ -32,10 +32,12 @@ check_control <- function(control) {
 #' Specify node families explicitly
 #'
 #' @param families Named character vector with one entry per data column.
-#'   Supported values are `poisson`, `gaussian`, `categorical` and `binomial`.
+#'   Supported values are `poisson`, `gaussian`, `gamma`, `beta`, `categorical` and `binomial`.
 #' @param data Complete data frame. Categorical columns must be unordered factors
 #'   with at least two levels, all observed. Poisson columns must be nonnegative
 #'   integer-valued numeric vectors; Gaussian columns must be finite numeric.
+#'   Gamma columns must be finite and strictly positive. Beta observations must
+#'   be finite and strictly between zero and one.
 #' @param trials Named list (or vector) with one entry per binomial node. Give a
 #'   fixed positive integer or the name of a Poisson node whose value is the
 #'   number of trials in each row. Use `list(size = "N", predictor = TRUE)` as
@@ -59,7 +61,7 @@ node_families <- function(families, data, trials = NULL) {
     stop("families must name every data column exactly once.", call. = FALSE)
   families <- families[names(data)]
   if (any(!families %in% names(family_specs())))
-    stop("Supported families: poisson, gaussian, categorical, binomial.", call. = FALSE)
+    stop("Supported families: ", paste(names(family_specs()), collapse = ", "), ".", call. = FALSE)
   for (node in names(data)) {
     x <- data[[node]]
     if (!family_specs()[[families[[node]]]]$validate(x))

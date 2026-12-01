@@ -13,7 +13,7 @@ mixedbn_control(
 )
 }
 \arguments{
-\item{maxit}{Maximum GLM and multinomial iterations.}
+\item{maxit}{Maximum iterations for the GLM, multinomial or Beta optimizer.}
 
 \item{epsilon}{GLM convergence tolerance.}
 
@@ -21,7 +21,7 @@ mixedbn_control(
 
 \item{information_tol}{Minimum reciprocal condition number of information.}
 
-\item{gradient_tol}{Maximum absolute multinomial score divided by sample size.}
+\item{gradient_tol}{Maximum absolute per-observation score for gradient checks.}
 }
 \value{
 A named list of validated controls.

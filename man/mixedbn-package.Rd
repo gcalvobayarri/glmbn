@@ -6,7 +6,7 @@
 \alias{mixedbn-package}
 \title{Poisson and binomial nodes in additive mixed Bayesian networks}
 \description{
-Explicit Poisson, binomial, Gaussian and categorical families with bnlearn structure
+Explicit Poisson, binomial, Gaussian, Gamma, Beta and categorical families with bnlearn structure
 learning with BIC, AIC or full log-likelihood. See \code{\link[=learn_network]{learn_network()}} and
 \code{\link[=fit_network]{fit_network()}}.
 }

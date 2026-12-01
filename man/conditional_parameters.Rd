@@ -20,7 +20,9 @@ supplying that column also checks the row-specific limit.}
 \value{
 A list with \code{family} and conditional \code{lambda}, Gaussian \code{mean} and MLE
 \code{sd}, categorical \code{levels} and \code{probabilities}, or binomial \code{size}, \code{prob}
-and \code{mean} (the expected number of successes).
+and \code{mean} (the expected number of successes). Gamma returns a row-specific
+\code{mean} and \code{scale} and one fitted \code{shape} for the node. Beta returns
+row-specific \code{mean}, \code{shape1} and \code{shape2}, with one fitted \code{precision}.
 }
 \description{
 Inspect a fitted conditional distribution

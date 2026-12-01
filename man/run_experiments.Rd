@@ -2,14 +2,15 @@
 % Please edit documentation in R/experiments.R
 \name{run_experiments}
 \alias{run_experiments}
-\title{Run all seven structure-learning experiments}
+\title{Run structure-learning experiments}
 \usage{
 run_experiments(
   sizes = c(200L, 1000L, 5000L),
   seeds = c(11L, 29L, 47L),
   restart = 0L,
   control = mixedbn_control(),
-  test_n = 1000L
+  test_n = 1000L,
+  experiments = LETTERS[1:7]
 )
 }
 \arguments{
@@ -21,16 +22,19 @@ run_experiments(
 
 \item{control}{Numerical fitting controls.}
 
-\item{test_n}{Number of independent test rows per seed in experiment G.}
+\item{test_n}{Number of independent test rows per seed in experiments G through K.}
+
+\item{experiments}{Distinct scenario letters. Defaults to the historical A through G.}
 }
 \value{
 A list with a \code{summary} data frame, full \code{runs} (including adjacency
 matrices, correct/missing/additional arcs, true-DAG parameter comparisons,
 learned fitted models and rejection diagnostics), \code{binomial_evaluation}
-(one row per training size and seed for G), and the settings.
+(one row per training size and seed for G), \code{continuous_evaluation} (one
+held-out comparison per Gamma or Beta response in H through K), and the settings.
 }
 \description{
-Run all seven structure-learning experiments
+Run structure-learning experiments
 }
 \details{
 Parameters are compared on the true DAG to separate estimation error

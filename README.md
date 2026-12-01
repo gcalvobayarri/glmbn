@@ -7,7 +7,8 @@ separate effect on the probability of scoring per shot.
 [Football example](inst/examples/futbol.R)
 
 `mixedbn` learns additive Bayesian networks in R with Poisson, grouped binomial,
-Gaussian and categorical nodes. It uses `bnlearn::hc()` with decomposable BIC,
+Gaussian and categorical nodes. The development version also supports Gamma and
+Beta responses. It uses `bnlearn::hc()` with decomposable BIC,
 AIC or log-likelihood scores. Any estimable combination of parent families can
 enter the additive model, subject to acyclicity, user constraints and trial arcs.
 
@@ -113,11 +114,29 @@ Passes supply the trials for assists.
 
 ## Conditional models and scores
 
+Use a Gamma response for a positive continuous measurement. Use a Beta
+response for a continuous fraction observed strictly between zero and one.
+If a fraction comes from successes out of a known number of trials, keep
+both counts and use a grouped binomial node. For example, 1/2 and 10/20 have
+the same fraction but different binomial likelihoods.
+
+Run the installed development examples in R:
+
+```r
+source(system.file("examples", "gamma.R", package = "mixedbn", mustWork = TRUE))
+source(system.file("examples", "beta.R", package = "mixedbn", mustWork = TRUE))
+```
+
+The [Gamma and Beta study](results/gamma-beta/REPORT.md) compares learned and
+intercept-only predictions and includes a variable-precision sensitivity analysis.
+
 | Declared family | Conditional model | Number of free parameters |
 | --- | --- | --- |
 | `poisson` | `glm(..., family = poisson(link = "log"))` | q |
 | `binomial` | `glm(cbind(successes, failures) ~ ..., family = binomial("logit"))` | q |
 | `gaussian` | `lm(...)`, one common conditional variance | q + 1 |
+| `gamma` (development version) | Log-linked mean and one common maximum-likelihood shape | q + 1 |
+| `beta` (development version) | Logit-linked mean and one common maximum-likelihood precision | q + 1 |
 | `categorical`, 2 levels | `glm(..., family = binomial(link = "logit"))` | q |
 | `categorical`, K > 2 levels | `nnet::multinom(..., decay = 0)` | (K - 1) q |
 
@@ -300,11 +319,12 @@ identification. Three seeds provide reproducible checks, not a large benchmark.
 Future families can add callbacks without changing the search algorithm. A
 public custom-family registration API is deliberately deferred. A negative
 binomial conditional with estimated dispersion is the next candidate for
-overdispersed counts. Gamma and Beta are also planned. A categorical
+overdispersed counts. Beta nodes model continuous fractions strictly inside (0, 1). A categorical
 factor is a class label; its two-level case has a Bernoulli likelihood with one
 trial. A binomial response counts successes and requires its trial count.
-Gamma/Beta precision and negative-binomial dispersion will need their
-own support checks, likelihoods and parameter counts.
+For Beta nodes, `conditional_parameters()` returns the mean, precision and
+the two shape parameters accepted by `dbeta()`. Observed zeros and ones
+produce a validation error.
 
 There are no interactions, nonlinear terms, offsets, random effects, alternative
 links, Bayesian parameter inference, MCMC, or custom search algorithms in this

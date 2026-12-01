@@ -164,7 +164,9 @@ fit_network <- function(dag, data, families, control = mixedbn_control(),
 #'   supplying that column also checks the row-specific limit.
 #' @return A list with `family` and conditional `lambda`, Gaussian `mean` and MLE
 #'   `sd`, categorical `levels` and `probabilities`, or binomial `size`, `prob`
-#'   and `mean` (the expected number of successes).
+#'   and `mean` (the expected number of successes). Gamma returns a row-specific
+#'   `mean` and `scale` and one fitted `shape` for the node. Beta returns
+#'   row-specific `mean`, `shape1` and `shape2`, with one fitted `precision`.
 #' @details Gaussian dispersion is RSS/n, matching the likelihood, rather than
 #'   the degrees-of-freedom adjusted residual standard error from `summary.lm()`.
 #'   If extrapolation produces a nonfinite parameter, the error identifies the
@@ -203,6 +205,14 @@ conditional_parameters <- function(object, node, newdata = NULL) {
   parameters <- family_specs()[[local$family]]$distribution(local$model, newdata)
   for (name in names(parameters)) {
     value <- parameters[[name]]
+    if (local$family %in% c("gamma", "beta") && is.numeric(value)) {
+      invalid <- !is.finite(value) | value <= 0
+      if (local$family == "beta" && name == "mean") invalid <- invalid | value >= 1
+      rows <- which(invalid)
+      if (length(rows)) stop(sprintf("Invalid %s %s for node '%s' at prediction rows %s.",
+                                     if (local$family == "beta") "Beta" else "Gamma",
+                                     name, node, paste(rows, collapse = ", ")), call. = FALSE)
+    }
     if (!is.numeric(value) || all(is.finite(value))) next
     if (name == "sd") stop(sprintf("Non-finite fitted sd for node '%s'.", node), call. = FALSE)
     invalid <- !is.finite(value)
@@ -269,11 +279,13 @@ compare_networks <- function(truth, learned) {
 #' Plot a mixed network using base graphics
 #'
 #' @param dag A `bn` DAG or `mixedbn_fit` object.
-#' @param families Optional named family vector for coloring nodes.
+#' @param families Optional named family vector for coloring nodes. By default
+#'   a learned DAG or fitted network uses its stored families.
 #' @param main Plot title.
 #' @return Invisibly, a matrix of plotting coordinates.
 #' @export
-plot_network <- function(dag, families = NULL, main = "Mixed Bayesian network") {
+plot_network <- function(dag, families = attr(dag, "mixedbn_families", exact = TRUE),
+                         main = "Mixed Bayesian network") {
   if (inherits(dag, "mixedbn_fit")) {
     if (is.null(families)) families <- dag$families
     dag <- dag$dag
@@ -282,8 +294,9 @@ plot_network <- function(dag, families = NULL, main = "Mixed Bayesian network") 
   theta <- seq(0, 2 * pi, length.out = length(nodes) + 1L)[seq_along(nodes)] + pi / 2
   xy <- cbind(x = cos(theta), y = sin(theta))
   rownames(xy) <- nodes
-  palette <- c(poisson = "#E7AD52", gaussian = "#7CB8DA", categorical = "#96CAA2")
-  if ("binomial" %in% families) palette <- c(palette, binomial = "#BE9BD3")
+  palette <- c(poisson = "#E7AD52", gaussian = "#7CB8DA", categorical = "#96CAA2",
+               binomial = "#BE9BD3", gamma = "#DA8F79", beta = "#74C4BC")
+  palette <- palette[names(palette) %in% families[nodes]]
   colors <- if (is.null(families)) rep("#B9C8DA", length(nodes)) else palette[families[nodes]]
   graphics::plot(xy, type = "n", xlim = c(-1.4, 1.4), ylim = c(-1.4, 1.4),
                  axes = FALSE, xlab = "", ylab = "", main = main, asp = 1)
@@ -297,7 +310,7 @@ plot_network <- function(dag, families = NULL, main = "Mixed Bayesian network") 
   graphics::symbols(xy, circles = rep(0.15, nrow(xy)), inches = FALSE,
                     add = TRUE, bg = colors, fg = "#4C5563")
   graphics::text(xy, labels = nodes, cex = 0.85)
-  if (!is.null(families)) graphics::legend("bottom", names(palette), fill = palette,
+  if (length(palette)) graphics::legend("bottom", names(palette), fill = palette,
                                           horiz = TRUE, bty = "n", cex = 0.8)
   invisible(xy)
 }

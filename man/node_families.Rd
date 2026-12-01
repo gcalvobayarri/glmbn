@@ -8,11 +8,13 @@ node_families(families, data, trials = NULL)
 }
 \arguments{
 \item{families}{Named character vector with one entry per data column.
-Supported values are \code{poisson}, \code{gaussian}, \code{categorical} and \code{binomial}.}
+Supported values are \code{poisson}, \code{gaussian}, \code{gamma}, \code{beta}, \code{categorical} and \code{binomial}.}
 
 \item{data}{Complete data frame. Categorical columns must be unordered factors
 with at least two levels, all observed. Poisson columns must be nonnegative
-integer-valued numeric vectors; Gaussian columns must be finite numeric.}
+integer-valued numeric vectors; Gaussian columns must be finite numeric.
+Gamma columns must be finite and strictly positive. Beta observations must
+be finite and strictly between zero and one.}
 
 \item{trials}{Named list (or vector) with one entry per binomial node. Give a
 fixed positive integer or the name of a Poisson node whose value is the

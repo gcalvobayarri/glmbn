@@ -4,7 +4,7 @@ test_that("families are explicit and input support is enforced", {
   expect_named(node_families(f, d), names(d))
   expect_error(node_families(NULL, d), "name every")
   expect_error(node_families(c(P = "poisson"), d), "name every")
-  expect_error(node_families(c(P = "gamma", G = "gaussian", C = "categorical"), d), "Supported")
+  expect_error(node_families(c(P = "unknown", G = "gaussian", C = "categorical"), d), "Supported")
   for (bad in list(c(0, 1.2, 2), c(-1, 1, 2), c(NA, 1, 2), c(Inf, 1, 2))) {
     dd <- d; dd$P <- bad
     expect_error(node_families(f, dd), "Invalid poisson")
